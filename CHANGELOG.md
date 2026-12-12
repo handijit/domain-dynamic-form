@@ -1,0 +1,89 @@
+# Changelog
+
+All notable changes to this package are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package follows
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [1.0.0] - 2026-12-12
+
+First release under the `@handijitcom` scope: previously `@handijit/domain-dynamic-form` 0.1.1,
+unpublished and used by no program, so the owner's decisions of 12 December 2026 are taken here
+instead of in a later major: no sensitive data and no encryption (D32), the service engine's
+revised `forms` module (its Ek A leaves form sealing, correction responses, the expertise
+"who, when" and measuring devices for a later version), English names and the data contract's polymorphic types, the
+contract's sort column and one schema step. The three entries are the same
+(`@handijitcom/domain-dynamic-form`, `/sqlite`, `/testing`). An archive build (with its archive
+peers) and this one were run side by side on 1,084,307 random calls of the pure functions and
+1,100 random scenarios of 200 service calls on SQLite (190,403 calls, ids and instants mapped);
+they differ only where listed below.
+[The README's migration table](./README.md#migrating-from-handijitdomain-dynamic-form) lists each
+change.
+
+### Changed
+
+- **Renamed** to `@handijitcom/domain-dynamic-form`; the entries import each other by the new name.
+- **One schema step** (`DYNAMIC_FORM_SCHEMA_VERSION` 1, was 2): `DYNAMIC_FORM_SCHEMA_SQL` replaces
+  `DYNAMIC_FORM_SCHEMA_V1_SQL` and `DYNAMIC_FORM_SCHEMA_V2_SQL`; no file was made before.
+- **A revision's `effectiveFrom` is always a day** (`string`, column `NOT NULL`): the NULL of a
+  0.1.0 revision is gone with the migration.
+- **The sort column is `name_sort`** (data contract §6) on templates, filled
+  with `@handijitcom/tr`'s `sortKeyTr`; ties on the name sort by the code's `sortKeyTr`. The order
+  is the archive's `compareTurkish` order on every list compared.
+- **English names and the data contract's types** (data contract §2): the examples and sentences
+  name `asset.object` and `workorder.work_order` (were `nesne.object`, `isemri.work_order`); the
+  table declarations carry no Turkish `specName`.
+- **"Today"** comes from `@handijitcom/date`'s `instantToZonedTime` (was `@handijit/tr`'s).
+- **`answerId(responseId, code)`** takes no `sealed` flag; a plain answer's id is the one 0.1.1
+  gave.
+- **Peers**: `@handijitcom/data` ^2.0.0 (was `@handijit/data` ^0.9.0), `@handijitcom/date` ^1.0.0
+  (new), `@handijitcom/decimal` ^1.0.0 (was ^0.1.1) and `@handijitcom/tr` ^1.1.0 (was ^1.3.0).
+- The tooling comes from `@handijitcom/config`; `verify` adds a build check and the tarball smoke
+  test installs the peers from npm.
+
+### Fixed
+
+- A publish kept the template's `version`, and a save that changed only a response's answers or
+  notes kept the response's: a copy read before went through and wrote over the other user's
+  draft or answers. Revisions and answers are now the record's parts: such a write moves its
+  `version` (a new `parts_changes` column counts them) and the stale write is refused with
+  `VERSION_CONFLICT`. A save that changes nothing keeps the version.
+- A field coded `constructor` (a valid code) read `Object` when unanswered: a response completed
+  with that required field empty, `validateAnswers` took it as answered, quick entry skipped it and
+  `compareAnswers` marked it not comparable. Answers are looked up by their own fields now.
+- `fillText` filled a mark named after an `Object` member (`{constructor}`) with that member's
+  source; only the values' own fields fill a mark now.
+
+### Removed
+
+- **Sensitive templates and sealed answers** (no sensitive data, no encryption: D32): the
+  template's and the revision's `sensitive` flag (input, row, summary, column, publish content),
+  `dynamicform_sealed_answer` and its store, the cipher check and its sentence (`noCipher`), and
+  the answered event's `sensitive` field; the event names every value. Such answers are stored
+  like any other, in `dynamicform_answer`.
+- **Form sealing and correction responses** (engine servis Ek A): `responses.seal`,
+  `responses.verifySeal`, `responses.revise`, the types `Seal`, `SealCheck`, `SealOptions`, the
+  response's `sealedAt`, `sealedBy`, `sealDigest`, `revisesId`, `reviseReason`, `correctionNo`,
+  `supersededBy` and their columns, the `dynamicform.response.sealed` and `.revised` events,
+  `LIMITS.reason` and their sentences.
+- **The answer trail** (engine servis Ek A, E16): `responses.trail`, the `answeredBy` option of
+  `responses.save` and `responses.importMeasurements`, the types `ResponseTrail`, `TrailInput`,
+  `TrailItem`, `TrailSection`, `TrailChange`, the `answered_by` and `answered_at` columns and their
+  sentences. The data journal still names who wrote each answer.
+- **Measurement maps and device files** (engine servis Ek A: no measuring device is connected
+  in this version): `measureMaps` (`save`, `get`, `list`, `remove`, `restore`) and the
+  `dynamicform_measure_map` table, `responses.importMeasurements`, the CSV and PDF readers
+  `checkMeasureRows` and `readMeasurements`, `MEASURE_FORMATS`, `DECIMAL_MARKS`, the `LIMITS`
+  `mapRows`, `source`, `deviceNote` and `headerScan`, the types `MeasureMapId`, `MeasureMap`,
+  `MeasureMapRow`, `MeasureMapInput`, `MeasureMapListInput`, `MeasureFormat`, `DecimalMark`,
+  `MeasureCell`, `MeasureInput`, `MeasureValue`, `MeasurePreview`, `MeasureRowsCheck`,
+  `ImportMeasurementsOptions`, `MeasureMapsPart`, the `measure` sentences and the
+  `dynamicform.measure_map.saved` and `.removed` events. The measurement field (a bounded `Qty4`
+  the user types) stays.
+- The `contract` step (`@handijit/program-tools`); the data contract's checks are the package's
+  own unit tests.
+- Code no input could reach: a JSON parse fallback for columns whose CHECK holds valid JSON.
+
+[Unreleased]: https://github.com/handijit/domain-dynamic-form/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/handijit/domain-dynamic-form/releases/tag/v1.0.0
