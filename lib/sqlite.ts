@@ -3,6 +3,7 @@
 import { answerId } from "./sqlite/answers";
 import type { FormRequirementContext, ResponsesPart } from "./sqlite/responses";
 import {
+  DYNAMIC_FORM_MODULE,
   DYNAMIC_FORM_SCHEMA_SQL,
   DYNAMIC_FORM_SCHEMA_STEPS,
   DYNAMIC_FORM_SCHEMA_VERSION,
@@ -18,6 +19,7 @@ import { DYNAMIC_FORM_TABLES } from "./sqlite/tables";
 import type { TemplatesPart } from "./sqlite/templates";
 
 export {
+  DYNAMIC_FORM_MODULE,
   answerId,
   createDynamicFormService,
   DYNAMIC_FORM_SCHEMA_SQL,

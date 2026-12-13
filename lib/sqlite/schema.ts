@@ -10,6 +10,8 @@ import type {
   Transaction,
 } from "@handijitcom/data/sqlite";
 
+import { DYNAMIC_FORM_TABLES } from "./tables";
+
 /**
  * The module's tables (data contract §2–§6; declared in `DYNAMIC_FORM_TABLES`).
  *
@@ -134,7 +136,22 @@ const migrateDynamicFormSchema = (
 const dynamicFormSchemaVersion = (db: SqlConnection): number =>
   moduleSchemaVersion(db, "dynamicform");
 
+/**
+ * The module as an engine's migration chain takes it (`@handijitcom/engine-kit`'s
+ * `defineEngineModule`, ORTAK §8): every engine declares it from here, so its name, layer, tables
+ * and steps never drift between engines. It references no other module's tables (`after` is
+ * empty).
+ */
+const DYNAMIC_FORM_MODULE = Object.freeze({
+  name: "dynamicform",
+  layer: "domain",
+  tables: Object.freeze(Object.values(DYNAMIC_FORM_TABLES)),
+  steps: DYNAMIC_FORM_SCHEMA_STEPS,
+  after: Object.freeze([]),
+} as const);
+
 export {
+  DYNAMIC_FORM_MODULE,
   DYNAMIC_FORM_SCHEMA_SQL,
   DYNAMIC_FORM_SCHEMA_STEPS,
   DYNAMIC_FORM_SCHEMA_VERSION,

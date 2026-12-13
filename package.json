@@ -1,6 +1,6 @@
 {
   "name": "@handijitcom/domain-dynamic-form",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "The form engine of Han Dijit desktop programs on the data contract: templates with unchangeable revisions in force from a day, eight field types, responses bound to their revision, required-field checks, previous values, quick entry of normal answers, a rule hook event per answer; SQLite tables and service.",
   "author": "Ahmet ilhan <ahmetilhan.dev@gmail.com>",
   "license": "MIT",

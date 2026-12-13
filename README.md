@@ -141,6 +141,10 @@ forms.responses.validate(response.id); // { ok: false, missing: [{ code: "signat
 forms.responses.compare(response.id); // each field beside the vehicle's previous intake
 ```
 
+For an engine's migration chain, `DYNAMIC_FORM_MODULE` (same entry) declares the module as
+`@handijitcom/engine-kit`'s `defineEngineModule` takes it: `dynamicform`, layer `domain`, its tables
+and steps, nothing before it but `data` and `enginekit`.
+
 A work order's completion waits for its forms (engine servis `forms.missingRequired`):
 
 ```ts

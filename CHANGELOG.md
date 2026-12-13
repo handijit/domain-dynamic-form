@@ -6,6 +6,13 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-13
+
+### Added
+
+- `DYNAMIC_FORM_MODULE` from `/sqlite`: the module (`dynamicform`) for `@handijitcom/engine-kit`'s migration
+  chain, so an engine declares it without an adapter.
+
 ## [1.0.0] - 2026-12-12
 
 First release under the `@handijitcom` scope: previously `@handijit/domain-dynamic-form` 0.1.1,
@@ -85,5 +92,6 @@ change.
   own unit tests.
 - Code no input could reach: a JSON parse fallback for columns whose CHECK holds valid JSON.
 
-[Unreleased]: https://github.com/handijit/domain-dynamic-form/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/handijit/domain-dynamic-form/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/handijit/domain-dynamic-form/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/handijit/domain-dynamic-form/releases/tag/v1.0.0
