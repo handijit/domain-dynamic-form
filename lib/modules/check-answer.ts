@@ -1,18 +1,32 @@
 import { isInstant } from "@handijitcom/data";
+import type { FieldIssue } from "@handijitcom/data";
 
 import { LIMITS } from "../constants/dynamic-form.constants";
 import { DYNAMIC_FORM_TEXTS } from "../constants/texts.constants";
 import type { DynamicFormTexts } from "../constants/texts.constants";
 import isPlainObject from "../helpers/is-plain-object.helper";
+import ownValue from "../helpers/own-value.helper";
 import stepOf from "../helpers/step-of.helper";
-import type { AnswerValue, Field, Signature } from "../types/model";
+import type {
+  AnswerValue,
+  CellValue,
+  Field,
+  Signature,
+  TableField,
+  TableRow,
+} from "../types/model";
 import fillText from "./fill-text";
 import formatNumber from "./format-number";
 
 /** What reading one answer gives: the value to keep (null clears it), or the sentence. */
 type AnswerCheck =
   | { readonly ok: true; readonly value: AnswerValue | null }
-  | { readonly ok: false; readonly message: string };
+  | {
+      readonly ok: false;
+      readonly message: string;
+      /** A table's refused cells, each under `<row>.<column>` (rows from 0). */
+      readonly issues?: readonly FieldIssue[];
+    };
 
 const refuse = (message: string): AnswerCheck => ({ ok: false, message });
 const keep = (value: AnswerValue | null): AnswerCheck => ({ ok: true, value });
@@ -31,17 +45,55 @@ const textList = (value: unknown, max: number): string[] | null => {
   return list;
 };
 
+/** A table's rows read, each cell as an answer to its column; a row left blank is dropped. */
+const checkRows = (
+  field: TableField,
+  raw: unknown,
+  texts: DynamicFormTexts
+): AnswerCheck => {
+  const t = texts.answers;
+  const { label } = field;
+  if (!Array.isArray(raw) || !raw.every(isPlainObject))
+    return refuse(fillText(t.table, { label }));
+  const issues: FieldIssue[] = [];
+  const rows: TableRow[] = [];
+  const codes = new Set(field.columns.map((column) => column.code));
+  raw.forEach((given, index) => {
+    const issue = (code: string, message: string): void => {
+      issues.push({
+        field: `${String(index)}.${code}`,
+        message: fillText(t.row, { row: index + 1, message }),
+      });
+    };
+    for (const code of Object.keys(given))
+      if (!codes.has(code)) issue(code, fillText(t.unknownColumn, { code }));
+    const row: Record<string, CellValue | null> = {};
+    for (const column of field.columns) {
+      const checked = checkAnswer(column, ownValue(given, column.code), texts);
+      if (checked.ok) row[column.code] = checked.value as CellValue | null;
+      else issue(column.code, checked.message);
+    }
+    if (Object.values(row).some((cell) => cell !== null)) rows.push(row);
+  });
+  const first = issues[0];
+  if (first !== undefined) return { ok: false, message: first.message, issues };
+  if (rows.length > field.maxRows)
+    return refuse(fillText(t.tooManyRows, { label, max: field.maxRows }));
+  return keep(rows.length === 0 ? null : rows);
+};
+
 /**
  * One answer to `field` read and checked: the value to keep (trimmed text, a list in the order
- * given), null to clear it (null, a text empty after trimming, an empty list), or the sentence
- * that refuses it. A number outside the field's `min` … `max` is refused; a measurement outside
+ * given), null to clear it (null, a text empty after trimming, an empty list, a table without a
+ * filled row), or the sentence that refuses it. A kept table row has every column, an empty cell
+ * null; an empty required cell is kept too (completion asks for it, `validateAnswers`). A number outside the field's `min` … `max` is refused; a measurement outside
  * its normal band is kept and marked out of normal (`answerNormal`).
  */
-const checkAnswer = (
+function checkAnswer(
   field: Field,
   raw: unknown,
   texts: DynamicFormTexts = DYNAMIC_FORM_TEXTS
-): AnswerCheck => {
+): AnswerCheck {
   const t = texts.answers;
   const label = field.label;
   if (raw === null || raw === undefined) return keep(null);
@@ -135,8 +187,10 @@ const checkAnswer = (
       };
       return keep(signature);
     }
+    case "table":
+      return checkRows(field, raw, texts);
   }
-};
+}
 
 export type { AnswerCheck };
 export default checkAnswer;

@@ -6,6 +6,40 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-22
+
+### Added
+
+- The `table` field type: rows under fixed columns, each column a yes/no, choice, number,
+  measurement, scale or text field (`TableField`, `TableColumn`, `TableRow`, `COLUMN_KINDS`,
+  `LIMITS.columns`, `LIMITS.rows`). A refused cell is named `answers.<code>.<row>.<column>`; an empty
+  required cell stops completion. `sampleTable` from `/testing`.
+- `FieldComparison.rows`: a table's rows beside the previous answer's, paired by the first column.
+  `compareAnswers` takes the earlier revision's fields too.
+- `responses.prefill` and `prefillFrom` of `responses.start`: a new response with the answers of the
+  target's latest response or a named one that still fit; the pure `prefillAnswers`.
+- `printAnswers`, `answerText`: a form's answers in words for a printout, a table with its columns
+  and rows.
+- The engine bridge: `formTemplateRecord`, `formChannels`, `formOperations`, and from `/sqlite`
+  `formTemplateService`, `formOps`. The engine gives the target type, its kinds, words and channels.
+
+### Changed
+
+- The module's schema is version 2: `dynamicform_answer` is made anew with a CHECK that takes
+  `table`, and every row of an earlier file is carried over as it is. The first step is unchanged;
+  published revisions and saved responses are not touched.
+- Requires `@handijitcom/engine-kit` ^2.1.0 and `@handijitcom/data` ^2.6.0.
+
+### Fixed
+
+Behaviour of the service engine's forms module that the bridge does not carry over:
+
+- Saving a template's card made a passive template active, emptied its description and narrowed a
+  template for any record to the engine's target type.
+- Starting a response by its kinds without a target kind missed the template that
+  `forms.template.match` had answered.
+- The template list ignored the order asked for.
+
 ## [1.1.0] - 2026-12-13
 
 ### Added

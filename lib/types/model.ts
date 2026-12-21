@@ -3,7 +3,10 @@ import type { Qty4 } from "@handijitcom/decimal";
 
 import type { ResponseId, RevisionId, TemplateId } from "./ids";
 
-/** The field types: yes/no, choice, number, text, bounded measurement, scale, photo, signature. */
+/**
+ * The field types: yes/no, choice, number, text, bounded measurement, scale, photo, signature and
+ * a table of rows.
+ */
 type FieldKind =
   | "yes_no"
   | "choice"
@@ -12,7 +15,8 @@ type FieldKind =
   | "measurement"
   | "scale"
   | "photo"
-  | "signature";
+  | "signature"
+  | "table";
 
 /** Whether a template can take new responses. */
 type TemplateStatus = "active" | "passive";
@@ -110,6 +114,29 @@ type SignatureField = FieldBase & {
   readonly kind: "signature";
 };
 
+/**
+ * A column of a table field: any field type that holds one plain value, with the same parts,
+ * checks and normal as a field of that type. `required`: a response is complete only when every
+ * row fills it. A column has no section (always empty).
+ */
+type TableColumn =
+  | YesNoField
+  | ChoiceField
+  | NumberField
+  | MeasurementField
+  | ScaleField
+  | TextField;
+
+/**
+ * Rows under fixed columns (a colour formula's tones: tone no, gram), at most `maxRows` of them.
+ * The first column names a row: `compareAnswers` pairs the rows of two answers by it.
+ */
+type TableField = FieldBase & {
+  readonly kind: "table";
+  readonly columns: readonly TableColumn[];
+  readonly maxRows: number;
+};
+
 /** A field of a template. */
 type Field =
   | YesNoField
@@ -119,7 +146,8 @@ type Field =
   | ScaleField
   | TextField
   | PhotoField
-  | SignatureField;
+  | SignatureField
+  | TableField;
 
 /** A signature answer. */
 type Signature = {
@@ -131,12 +159,18 @@ type Signature = {
   readonly signedAt: string;
 };
 
+/** A table cell's value, by its column's type as an answer's is by its field's. */
+type CellValue = boolean | string | number | readonly string[];
+
+/** A row of a table answer: each column's value by its code, null for an empty cell. */
+type TableRow = Readonly<Record<string, CellValue | null>>;
+
 /**
  * An answer's value, by field type: yes/no a boolean; choice an option code (with `multiple`, a
  * list of them); number and measurement a `Qty4`; scale a whole number; text a string; photo a
- * list of references; signature a `Signature`.
+ * list of references; signature a `Signature`; table its rows in the order given.
  */
-type AnswerValue = boolean | string | number | readonly string[] | Signature;
+type AnswerValue = CellValue | Signature | readonly TableRow[];
 
 /** A stored answer. */
 type Answer = {
@@ -238,13 +272,44 @@ type ResponseDetail = ResponseRow & {
 /** Whether a response's required fields are answered. */
 type Validation = {
   readonly ok: boolean;
-  /** The required fields left empty, in the revision's order. */
+  /**
+   * The required fields left empty, in the revision's order; a table with a row whose required
+   * column is empty as well.
+   */
   readonly missing: readonly {
     readonly code: string;
     readonly label: string;
   }[];
-  /** One issue per missing field (`answers.<code>`), for a form. */
+  /**
+   * One issue per missing field (`answers.<code>`), for a form; a table's empty required cells
+   * one each (`answers.<code>.<row>.<column>`, rows from 0).
+   */
   readonly issues: readonly FieldIssue[];
+};
+
+/** One cell of a table row beside the same cell of the previous answer's row. */
+type CellComparison = {
+  /** The column's code. */
+  readonly code: string;
+  readonly label: string;
+  readonly kind: FieldKind;
+  readonly current: CellValue | null;
+  readonly previous: CellValue | null;
+  /** False when the column had another type on the revision the previous row was filled on. */
+  readonly comparable: boolean;
+  readonly changed: boolean;
+  /** As `FieldComparison.delta`. */
+  readonly delta: number | null;
+};
+
+/** One row of a table answer beside the row of the previous answer it is paired with. */
+type RowComparison = {
+  readonly change: "same" | "changed" | "added" | "removed";
+  /** Null for a removed row. */
+  readonly current: TableRow | null;
+  /** Null for an added row. */
+  readonly previous: TableRow | null;
+  readonly cells: readonly CellComparison[];
 };
 
 /** One field of a response beside the same field of the previous response. */
@@ -263,6 +328,11 @@ type FieldComparison = {
    * measurement); null when either is missing or they are not comparable.
    */
   readonly delta: number | null;
+  /**
+   * For a comparable table: the current rows in order, then the removed ones, paired by the first
+   * column's value (the nth row of a value with the nth); null for every other field.
+   */
+  readonly rows: readonly RowComparison[] | null;
 };
 
 /** A response beside the previous response of the same template about the same target. */
@@ -270,6 +340,45 @@ type Comparison = {
   readonly responseId: ResponseId;
   readonly previousId: ResponseId | null;
   readonly fields: readonly FieldComparison[];
+};
+
+/** What an earlier response gives a new one (`prefillAnswers`). */
+type PrefilledAnswers = {
+  /** The answers carried over, by field code. */
+  readonly answers: Readonly<Record<string, AnswerValue>>;
+  /**
+   * The fields whose earlier answer was not carried over whole, in order: a photo or a signature
+   * (each belongs to its own day), a field or a column of another type now, a value the field no
+   * longer takes.
+   */
+  readonly skipped: readonly string[];
+};
+
+/** An empty form with the answers of an earlier response (`responses.prefill`). */
+type Prefill = PrefilledAnswers & {
+  /** The revision in force, which the new response is filled on. */
+  readonly revision: Revision;
+  /** The response the answers come from; null when there is none. */
+  readonly from: ResponseId | null;
+};
+
+/** A field and its answer in words, as a printout lists it (`printAnswers`). */
+type PrintedAnswer = {
+  readonly code: string;
+  readonly label: string;
+  readonly section: string;
+  /** The answer in words (a table's rows on one line); "–" for a field left unanswered. */
+  readonly value: string;
+  /** A table field's columns and its rows in words, a text per column; null for other fields. */
+  readonly table: {
+    readonly columns: readonly {
+      readonly code: string;
+      readonly label: string;
+      /** Whether its cells are numbers (a printout aligns them to the end). */
+      readonly isNumeric: boolean;
+    }[];
+    readonly rows: readonly (readonly string[])[];
+  } | null;
 };
 
 /** One point of a field's history. */
@@ -308,6 +417,8 @@ export type {
   Answer,
   AnsweredField,
   AnswerValue,
+  CellComparison,
+  CellValue,
   ChoiceField,
   ChoiceOption,
   Comparison,
@@ -320,14 +431,21 @@ export type {
   MissingRequired,
   NumberField,
   PhotoField,
+  Prefill,
+  PrefilledAnswers,
+  PrintedAnswer,
   RecordRef,
   ResponseDetail,
   ResponseRow,
   Revision,
   RevisionSummary,
+  RowComparison,
   ScaleField,
   Signature,
   SignatureField,
+  TableColumn,
+  TableField,
+  TableRow,
   TemplateDetail,
   TemplateRow,
   TemplateStatus,

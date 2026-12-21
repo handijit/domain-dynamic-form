@@ -1,6 +1,10 @@
 // The form engine over a program's node:sqlite file: table declarations, the migration and the
 // service face. The list below IS the entry's public contract; this file holds no logic.
 import { answerId } from "./sqlite/answers";
+import { formOps } from "./sqlite/form-ops";
+import type { FormOpsOptions } from "./sqlite/form-ops";
+import { formTemplateService } from "./sqlite/form-template-service";
+import type { FormTemplateServiceOptions } from "./sqlite/form-template-service";
 import type { FormRequirementContext, ResponsesPart } from "./sqlite/responses";
 import {
   DYNAMIC_FORM_MODULE,
@@ -27,12 +31,16 @@ export {
   DYNAMIC_FORM_SCHEMA_VERSION,
   DYNAMIC_FORM_TABLES,
   dynamicFormSchemaVersion,
+  formOps,
+  formTemplateService,
   migrateDynamicFormSchema,
 };
 export type {
   DynamicFormService,
   DynamicFormServiceOptions,
+  FormOpsOptions,
   FormRequirementContext,
+  FormTemplateServiceOptions,
   ResponsesPart,
   TemplatesPart,
 };

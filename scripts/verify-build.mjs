@@ -11,13 +11,19 @@ const PEERS = [
   "@handijitcom/data/sqlite",
   "@handijitcom/date",
   "@handijitcom/decimal",
+  "@handijitcom/engine-kit",
+  "@handijitcom/engine-kit/sqlite",
   "@handijitcom/tr",
 ];
-// The pure entry may load data's pure entry and the decimal peer, never data's SQLite layer or
+// The pure entry may load data's and engine-kit's pure entries and the decimal peer, never data's SQLite layer or
 // Node; the SQLite entry reaches the pure one by the published name and needs no Node module of
 // its own; the testing entry's helpers are plain data and import nothing.
 const ALLOWED = {
-  index: ["@handijitcom/data", "@handijitcom/decimal"],
+  index: [
+    "@handijitcom/data",
+    "@handijitcom/decimal",
+    "@handijitcom/engine-kit",
+  ],
   sqlite: [...PEERS, "@handijitcom/domain-dynamic-form"],
   testing: [],
 };

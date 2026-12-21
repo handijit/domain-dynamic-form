@@ -3,7 +3,7 @@ import type { Qty4 } from "@handijitcom/decimal";
 import type { FieldInput } from "@handijitcom/domain-dynamic-form";
 
 /**
- * One field of each type, as a program's tests fill them: a yes/no with its normal, a single
+ * One field of each type that is no table (`sampleTable`), as a program's tests fill them: a yes/no with its normal, a single
  * choice with one normal option, a number, a measurement with its band, a scale, a text, photos
  * and a signature. Required: the yes/no, the number and the signature.
  */

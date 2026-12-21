@@ -13,6 +13,8 @@ const isExternal = (id) =>
   id.startsWith("@handijitcom/data/") ||
   id === "@handijitcom/date" ||
   id === "@handijitcom/decimal" ||
+  id === "@handijitcom/engine-kit" ||
+  id.startsWith("@handijitcom/engine-kit/") ||
   id === "@handijitcom/tr" ||
   id === "@handijitcom/domain-dynamic-form" ||
   id.startsWith("@handijitcom/domain-dynamic-form/");

@@ -12,8 +12,11 @@ type FieldInputBase = {
   readonly required?: boolean;
 };
 
-/** A field as a template editor gives it; each type's optional parts take their defaults. */
-type FieldInput =
+/**
+ * A table's column as a template editor gives it: a field of a type that holds one plain value
+ * (its section, if any, is dropped).
+ */
+type TableColumnInput =
   | (FieldInputBase & {
       readonly kind: "yes_no";
       /** Default null: no answer is the normal one. */
@@ -62,13 +65,24 @@ type FieldInput =
       readonly multiline?: boolean;
       /** 1–10 000; default 1 000. */
       readonly maxLength?: number;
-    })
+    });
+
+/** A field as a template editor gives it; each type's optional parts take their defaults. */
+type FieldInput =
+  | TableColumnInput
   | (FieldInputBase & {
       readonly kind: "photo";
       /** 1–20; default 10. */
       readonly maxCount?: number;
     })
-  | (FieldInputBase & { readonly kind: "signature" });
+  | (FieldInputBase & { readonly kind: "signature" })
+  | (FieldInputBase & {
+      readonly kind: "table";
+      /** 1–20; the first one names a row. */
+      readonly columns: readonly TableColumnInput[];
+      /** 1–200; default 50. */
+      readonly maxRows?: number;
+    });
 
 /** A template as its editor saves it (`templates.save`). */
 type TemplateInput = {
@@ -100,7 +114,7 @@ type TemplateListInput = {
 
 /**
  * Answers by field code: a value, or null to clear the answer. A text that is empty after
- * trimming and an empty list clear it as well.
+ * trimming, an empty list and a table without a filled row clear it as well.
  */
 type AnswersInput = Readonly<Record<string, AnswerValue | null>>;
 
@@ -175,6 +189,25 @@ type StartInput = {
   readonly target?: RecordRef | null;
   readonly filledAt?: string;
   readonly filledBy?: string | null;
+  /**
+   * Fills the new response with an earlier one's answers (as `responses.prefill` reads them):
+   * `previous`, the target's latest one filled by `filledAt`, or a response of the template.
+   * Default none.
+   */
+  readonly prefillFrom?: ResponseId | "previous";
+};
+
+/** The question of `responses.prefill`. */
+type PrefillInput = {
+  readonly templateId: TemplateId;
+  /** The record the new response will observe. */
+  readonly target?: RecordRef | null;
+  /** The response to take the answers from; default the target's latest one. */
+  readonly from?: ResponseId;
+  /** The day whose revision in force is filled (`YYYY-MM-DD`); default today. */
+  readonly day?: string;
+  /** Only responses filled by this instant are the target's latest; default every one. */
+  readonly filledAt?: string;
 };
 
 /** The question of `responses.previousFor`: the earlier responses beside a form. */
@@ -191,11 +224,13 @@ export type {
   AnswersInput,
   FieldInput,
   HistoryInput,
+  PrefillInput,
   PreviousInput,
   PublishOptions,
   ResponseListInput,
   ResponseSaveOptions,
   StartInput,
+  TableColumnInput,
   TemplateInput,
   TemplateListInput,
   TemplateMatchInput,

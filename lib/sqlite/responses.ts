@@ -8,6 +8,7 @@ import {
   fillText,
   LIMITS,
   normalValue,
+  prefillAnswers,
   sameValue,
   validateAnswers,
 } from "@handijitcom/domain-dynamic-form";
@@ -23,6 +24,8 @@ import type {
   HistoryInput,
   HistoryPoint,
   MissingRequired,
+  Prefill,
+  PrefillInput,
   PreviousInput,
   RecordRef,
   ResponseDetail,
@@ -101,9 +104,17 @@ type ResponsesPart = {
   readonly requirement: (context: FormRequirementContext) => boolean | string;
   /**
    * Opens a response on the template's revision in force on `input.day` (default today), for
-   * an owner and a target (engine servis `forms.response.start`).
+   * an owner and a target (engine servis `forms.response.start`), empty or with an earlier
+   * response's answers (`input.prefillFrom`).
    */
   readonly start: (input: StartInput) => ResponseDetail;
+  /**
+   * What a new response would start with: the revision in force and an earlier response's
+   * answers that still fit it (`prefillAnswers`), the target's latest one or `input.from`, which
+   * is of the same template and, when both name one, about the same target. It writes nothing: a
+   * screen shows the answers and saves what the user leaves.
+   */
+  readonly prefill: (input: PrefillInput) => Prefill;
   /**
    * The responses filled about a target on a template, the latest first (any revision): the
    * previous values beside a form (engine servis `forms.response.previous`).
@@ -356,7 +367,12 @@ const createResponses = (x: Internals): ResponsesPart => {
           }
           const checked = checkAnswer(field, raw, x.texts);
           if (checked.ok) given.set(code, checked.value);
-          else issue(`answers.${code}`, checked.message);
+          else if (checked.issues === undefined)
+            issue(`answers.${code}`, checked.message);
+          // A table names each refused cell (`answers.<code>.<row>.<column>`).
+          else
+            for (const cell of checked.issues)
+              issue(`answers.${code}.${cell.field}`, cell.message);
         }
       }
       const notes = new Map<string, string>();
@@ -618,7 +634,8 @@ const createResponses = (x: Internals): ResponsesPart => {
       fields: compareAnswers(
         current.revision.fields,
         current.answers,
-        earlier?.answers ?? null
+        earlier?.answers ?? null,
+        earlier?.revision.fields
       ),
     };
   };
@@ -696,37 +713,114 @@ const createResponses = (x: Internals): ResponsesPart => {
     return true;
   };
 
+  /** The template's revision in force on a day (default today), read, or the refusal. */
+  const inForce = (templateId: unknown, day: string = x.today()): Revision => {
+    const template =
+      typeof templateId === "string"
+        ? x.stores.template.get(templateId)
+        : undefined;
+    if (template === undefined)
+      return x.fail("NOT_FOUND", x.texts.templates.notFound);
+    if (!isCalendarDate(day)) x.fail("INVALID", t.dayInvalid, "day");
+    const row = x.inForceRow(template.id as string, day);
+    if (row === undefined)
+      return x.fail(
+        "CONFLICT",
+        fillText(x.texts.templates.noRevisionInForce, {
+          template: template.name as string,
+          day,
+        })
+      );
+    return x.readRevision(row);
+  };
+
+  /** The response a new one takes its answers from; undefined for none. */
+  const prefillSource = (
+    templateId: string,
+    target: RecordRef | null,
+    from: ResponseId | undefined,
+    filledAt: string | undefined
+  ): ResponseListRow | undefined => {
+    if (target !== null && !isRecordRef(target))
+      x.fail("INVALID", t.targetInvalid, "target");
+    if (from !== undefined) {
+      const row = live(from);
+      if (row.template_id !== templateId)
+        x.fail("INVALID", t.prefillTemplate, "from");
+      const about = refOf(row.target_type, row.target_id);
+      // One record's answers are never written as another's (a client's form, a patient's).
+      if (
+        target !== null &&
+        about !== null &&
+        (about.type !== target.type || about.id !== target.id)
+      )
+        x.fail("INVALID", t.prefillTarget, "from");
+      return row;
+    }
+    if (target === null) return undefined;
+    return x.get<ResponseListRow>(
+      `${RESPONSE_SELECT}
+        WHERE r.deleted_at IS NULL AND r.template_id = ? AND r.target_type = ? AND r.target_id = ?
+          ${filledAt === undefined ? "" : "AND r.filled_at <= ?"}
+        ORDER BY ${LATEST_FILLED} LIMIT 1`,
+      templateId,
+      target.type,
+      target.id,
+      ...(filledAt === undefined ? [] : [filledAt])
+    );
+  };
+
+  const prefill = (input: PrefillInput): Prefill => {
+    if (typeof input !== "object" || input === null)
+      throw new TypeError("responses.prefill: the input must be an object");
+    const { filledAt } = input;
+    if (filledAt !== undefined && !isInstant(filledAt))
+      x.fail("INVALID", t.filledAtInvalid, "filledAt");
+    const revision = inForce(input.templateId, input.day);
+    const row = prefillSource(
+      revision.templateId,
+      input.target ?? null,
+      input.from,
+      filledAt
+    );
+    if (row === undefined)
+      return { revision, from: null, answers: {}, skipped: [] };
+    const earlier = detailOf(row);
+    return {
+      revision,
+      from: earlier.id,
+      ...prefillAnswers(
+        revision.fields,
+        earlier.answers,
+        earlier.revision.fields
+      ),
+    };
+  };
+
   const start = (input: StartInput): ResponseDetail =>
     x.data.transaction(() => {
       if (typeof input !== "object" || input === null)
         throw new TypeError("responses.start: the input must be an object");
-      const template =
-        typeof input.templateId === "string"
-          ? x.stores.template.get(input.templateId)
-          : undefined;
-      if (template === undefined)
-        return x.fail("NOT_FOUND", x.texts.templates.notFound);
-      const day = input.day ?? x.today();
-      if (!isCalendarDate(day)) x.fail("INVALID", t.dayInvalid, "day");
-      const row = x.inForceRow(template.id as string, day);
-      if (row === undefined)
-        return x.fail(
-          "CONFLICT",
-          fillText(x.texts.templates.noRevisionInForce, {
-            template: template.name as string,
-            day,
-          })
-        );
-      return save(
-        row.id as RevisionId,
-        {},
-        {
-          ...(input.owner === undefined ? {} : { owner: input.owner }),
-          ...(input.target === undefined ? {} : { target: input.target }),
-          ...(input.filledAt === undefined ? {} : { filledAt: input.filledAt }),
-          ...(input.filledBy === undefined ? {} : { filledBy: input.filledBy }),
-        }
-      );
+      const { templateId, day, owner, target, filledAt, filledBy } = input;
+      const from = input.prefillFrom;
+      const parts = {
+        ...(target === undefined ? {} : { target }),
+        ...(filledAt === undefined ? {} : { filledAt }),
+      };
+      const { revision, answers } =
+        from === undefined
+          ? { revision: inForce(templateId, day), answers: {} }
+          : prefill({
+              templateId,
+              ...(day === undefined ? {} : { day }),
+              ...(from === "previous" ? {} : { from }),
+              ...parts,
+            });
+      return save(revision.id, answers, {
+        ...parts,
+        ...(owner === undefined ? {} : { owner }),
+        ...(filledBy === undefined ? {} : { filledBy }),
+      });
     });
 
   const previousFor = (input: PreviousInput): ResponseDetail[] => {
@@ -798,6 +892,7 @@ const createResponses = (x: Internals): ResponsesPart => {
     history,
     requirement,
     start,
+    prefill,
     previousFor,
     missingRequired,
   };

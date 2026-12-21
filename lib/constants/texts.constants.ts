@@ -75,6 +75,13 @@ const DYNAMIC_FORM_TEXTS = {
       "En uzun metin 1 ile {max} karakter arasında bir tam sayı olmalı.",
     photoCountInvalid:
       "Fotoğraf sayısı 1 ile {max} arasında bir tam sayı olmalı.",
+    columnsRequired: "Tabloya en az bir sütun ekleyin.",
+    tooManyColumns: "Bir tabloda en çok {max} sütun olabilir.",
+    columnKindInvalid:
+      "Tablo sütunu evet/hayır, seçim, sayı, ölçüm, ölçek ya da metin olabilir.",
+    columnCodeDuplicate:
+      "“{code}” kodu bu tabloda birden çok sütunda var. Her sütuna ayrı kod verin.",
+    rowCountInvalid: "Satır sayısı 1 ile {max} arasında bir tam sayı olmalı.",
   },
   answers: {
     unknownField: "“{code}” bu formda bir alan değil.",
@@ -94,6 +101,10 @@ const DYNAMIC_FORM_TEXTS = {
     tooManyPhotos: "“{label}” için en çok {max} fotoğraf eklenebilir.",
     signature:
       "“{label}” için imzanın görüntüsü, imzalayanın adı ve imza anı gerekir.",
+    table: "“{label}” satırlardan oluşan bir liste olmalı.",
+    tooManyRows: "“{label}” için en çok {max} satır girilebilir.",
+    unknownColumn: "“{code}” bu tabloda bir sütun değil.",
+    row: "{row}. satır: {message}",
     noteInvalid: "Not en çok {max} karakterlik bir metin olabilir.",
     noteWithoutAnswer:
       "Not, yanıtı olan bir alana yazılır. Önce “{label}” alanını doldurun.",
@@ -121,6 +132,30 @@ const DYNAMIC_FORM_TEXTS = {
     missingForm: "“{template}” formu doldurulmamış.",
     notCompletedForm: "“{template}” formu tamamlanmamış.",
     limitInvalid: "Liste sınırı 1 ile {max} arasında bir tam sayı olmalı.",
+    prefillTemplate:
+      "Yanıtlar yalnız aynı formun önceki bir yanıtından alınabilir.",
+    prefillTarget:
+      "Yanıtlar yalnız aynı kayıt için doldurulmuş bir formdan alınabilir.",
+  },
+  display: {
+    yes: "Evet",
+    no: "Hayır",
+    empty: "–",
+    rowSeparator: "; ",
+  },
+  record: {
+    code: "Kod",
+    name: "Ad",
+    kind: "Tür",
+    revisionNo: "Sürüm",
+    effectiveFrom: "Yürürlük",
+  },
+  operations: {
+    fieldsSaved: "Form alanları değişti",
+    started: "Form açıldı",
+    answered: "Form yanıtlandı",
+    tooManyFields: "Bu türde bir form en çok {max} alan alır.",
+    noTemplate: "Bu kayıt için uygun form şablonu yok.",
   },
 } as const;
 

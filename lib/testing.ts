@@ -3,7 +3,8 @@
 import createEventLog from "./testing/event-log";
 import type { EventLog } from "./testing/event-log";
 import sampleFields from "./testing/sample-fields";
+import sampleTable from "./testing/sample-table";
 import templateInput from "./testing/template-input";
 
-export { createEventLog, sampleFields, templateInput };
+export { createEventLog, sampleFields, sampleTable, templateInput };
 export type { EventLog };

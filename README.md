@@ -8,11 +8,12 @@
 
 The form engine of Han Dijit's desktop programs (the service engine's `forms` module), in plain
 TypeScript on `@handijitcom/data`'s contract layer: **templates** with a draft field list and
-unchangeable **published revisions** in force from a day, **eight field types** (yes/no, choice,
-number, bounded measurement, scale, text, photo, signature), **responses bound to the revision**
+unchangeable **published revisions** in force from a day, **nine field types** (yes/no, choice,
+number, bounded measurement, scale, text, photo, signature, a table of rows), **responses bound to the revision**
 they were filled on, **required-field validation** a work order's completion or a
 `@handijitcom/workflow` transition can require, **comparison with the previous response** about the
-same record, **quick entry** that writes only the out-of-normal answers, template **selection** by
+same record, **prefilling** from it, **quick entry** that writes only the out-of-normal answers,
+**printout data**, the **template record and the operations** of an engine, template **selection** by
 owner and target kind, and a **rule hook event** per answered field. Intake, field,
 maintenance, measurement and checklist forms sit on it; it keeps no file (`domain-attachment`
 keeps the photos and signatures it refers to).
@@ -24,15 +25,16 @@ keeps the photos and signatures it refers to).
   templates by its folded key, never `COLLATE NOCASE`; names sort by `name_sort`
   (`@handijitcom/tr`'s `sortKeyTr`). No sensitive column, no encryption.
 - **No dependencies.** Peers: `@handijitcom/data`, `@handijitcom/date`, `@handijitcom/decimal`,
-  `@handijitcom/tr`.
+  `@handijitcom/engine-kit`, `@handijitcom/tr`.
 - **Three entries by environment**: `@handijitcom/domain-dynamic-form` (pure: model, inputs, the
-  field and answer checks, normals, validation, comparison,
+  field and answer checks, normals, validation, comparison, prefilling, printout data, the template
+  record,
   `DynamicFormError`, the sentences), `@handijitcom/domain-dynamic-form/sqlite` (tables, migration,
-  the service face; no Node import of its own) and `@handijitcom/domain-dynamic-form/testing`
+  the service face, the engine bridge; no Node import of its own) and `@handijitcom/domain-dynamic-form/testing`
   (sample fields, a template input, an event log).
 - **Sync-safe answers**: an answer's id is derived from its response and field code, so the same
   answer given on two nodes is one row the sync merges field by field.
-- **Tested**: 103 tests, 100 % statements, branches, functions and lines, on real SQLite; the
+- **Tested**: 153 tests, 100 % statements, branches, functions and lines, on real SQLite; the
   packed tarball installed and run in a clean project as ES module and CommonJS.
 
 ## Table of contents
@@ -58,7 +60,7 @@ keeps the photos and signatures it refers to).
 
 | Entry                                      | Runs in                                 | Needs                                                                                                                                             |
 | ------------------------------------------ | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@handijitcom/domain-dynamic-form`         | anywhere (main, data process, renderer) | `@handijitcom/data` ^2.0.0, `@handijitcom/decimal` ^1.0.0                                                                                         |
+| `@handijitcom/domain-dynamic-form`         | anywhere (main, data process, renderer) | `@handijitcom/data` ^2.6.0, `@handijitcom/decimal` ^1.0.0, `@handijitcom/engine-kit` ^2.1.0                                                       |
 | `@handijitcom/domain-dynamic-form/sqlite`  | the process that owns the database      | the above, `@handijitcom/date` ^1.0.0, `@handijitcom/tr` ^1.1.0; a data context (`createDataContext`) over the program's `node:sqlite` connection |
 | `@handijitcom/domain-dynamic-form/testing` | a test runner                           | the above                                                                                                                                         |
 
@@ -67,7 +69,7 @@ Node.js 24 or later (or Electron's utility process).
 ## Installation
 
 ```sh
-npm install @handijitcom/domain-dynamic-form @handijitcom/data @handijitcom/date @handijitcom/decimal @handijitcom/tr
+npm install @handijitcom/domain-dynamic-form @handijitcom/data @handijitcom/date @handijitcom/decimal @handijitcom/engine-kit @handijitcom/tr
 ```
 
 ## Quick start
@@ -156,6 +158,79 @@ forms.responses.missingRequired({
 // requirements: { "dynamicform.answered": forms.responses.requirement }
 ```
 
+### A table, prefilled from the last time
+
+A colour card: its tones are rows, and the next card starts as the last one was.
+
+```ts
+const card = forms.templates.save({
+  id: null,
+  code: "RENK",
+  name: "Renk kartı",
+  kind: "color",
+  targetType: "party.contact",
+  fields: [
+    { kind: "text", code: "brand", label: "Marka" },
+    {
+      kind: "table",
+      code: "tones",
+      label: "Tonlar",
+      required: true,
+      columns: [
+        { kind: "text", code: "tone", label: "Ton no", required: true },
+        { kind: "number", code: "gram", label: "Gram", unit: "g" },
+      ],
+    },
+  ],
+});
+const revision = forms.templates.publish(card.id, card.version);
+
+// Nothing is written: the screen shows the answers and saves what the user leaves.
+const { answers, from, skipped } = forms.responses.prefill({
+  templateId: card.id,
+  target: client,
+});
+const saved = forms.responses.save(
+  revision.id,
+  { ...answers, tones: [{ tone: "7.1", gram: asQty4(400_000) }] },
+  { target: client }
+);
+
+// Each tone beside the last card's: "same", "changed" (30 g → 40 g), "added", "removed".
+forms.responses.compare(saved.id).fields.find((f) => f.code === "tones")?.rows;
+// What a printout lists, the table with its columns and rows in words.
+printAnswers(saved.revision.fields, saved.answers);
+```
+
+### In an engine
+
+The template record and the form operations an engine declares, with its own kinds, words and
+target type:
+
+```ts
+// shared: the record and the channels
+const FORM_TEMPLATE = formTemplateRecord({
+  kinds: [{ value: "intake", label: "Kabul" }],
+  targetKind: { field: "object_type", label: { term: "objectType" } },
+  ownerKind: { field: "work_order_type", label: "İş emri türü" },
+});
+engineChannels({ records: [FORM_TEMPLATE], operations: formOperations() });
+
+// the data process: the record's service and the operations
+const service = formTemplateService(forms, {
+  targetType: "asset.object",
+  targetKindField: "object_type",
+  ownerKindField: "work_order_type",
+});
+const ops = {
+  ...serviceRecordOps(FORM_TEMPLATE, service, { track }),
+  ...formOps(world, forms, {
+    targetType: "asset.object",
+    maxFields: { measurement: 7 },
+  }),
+};
+```
+
 ## When to use it
 
 | Need                                                                     | Use                   |
@@ -167,7 +242,8 @@ forms.responses.missingRequired({
 ## Tables
 
 Every table but the schema row carries the common columns (`id`, `version`, `created_at`,
-`updated_at`, `deleted_at`). One schema step (`DYNAMIC_FORM_SCHEMA_VERSION` 1).
+`updated_at`, `deleted_at`). Two schema steps (`DYNAMIC_FORM_SCHEMA_VERSION` 2); the second lets an
+answer be a table's and carries every row of an earlier file over as it is.
 
 | Table                  | Class     | What                                                                                                                                            |
 | ---------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -178,8 +254,8 @@ Every table but the schema row carries the common columns (`id`, `version`, `cre
 | `dynamicform_schema`   | auxiliary | The version of the module's tables                                                                                                              |
 
 An answer's value column by type: yes/no `value_bool`; number and measurement `value_number`
-(`Qty4`); scale `value_int`; text and a single choice `value_text`; a multiple choice, photos and a
-signature `value_json`. A response's owner and target are `<package>.<entity>` references
+(`Qty4`); scale `value_int`; text and a single choice `value_text`; a multiple choice, photos, a
+signature and a table `value_json`. A response's owner and target are `<package>.<entity>` references
 (`workorder.work_order`, `asset.object`), so the module depends on no package that owns them.
 
 ## API reference
@@ -204,39 +280,66 @@ signature `value_json`. A response's owner and target are `<package>.<entity>` r
 
 `responses`:
 
-| Method                                                               | Answers / does                                                                                       |
-| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `save(revisionId, answers, options?)`                                | A response bound to the revision; answers named are set (null clears), the others kept               |
-| `get(id)`                                                            | `ResponseDetail` (revision, answers by code, `outOfNormal`) or null                                  |
-| `list({ owner?, target?, templateId?, completed?, limit? })`         | Live responses, the latest filled first                                                              |
-| `validate(id)`                                                       | `Validation`: `ok`, `missing` required fields, `issues` (`answers.<code>`)                           |
-| `complete(id, version)`, `reopen(id, version, reason?)`              | Completion needs every required field; a completed response is not changed or removed until reopened |
-| `remove(id, version)`, `restore(id, version)`                        | Soft delete of an open response and back                                                             |
-| `previous(id)`, `compare(id)`                                        | The previous response about the same target (any revision); each field beside it, with `delta`       |
-| `history({ templateId, target, fieldCode, limit? })`                 | A field's answers about one target, the latest first                                                 |
-| `requirement(context)`                                               | A `@handijitcom/workflow` requirement: `true`, or the sentence of what is missing                    |
-| `start({ templateId, day?, owner?, target?, filledAt?, filledBy? })` | A new response on the revision in force on the day (default today)                                   |
-| `previousFor({ templateId, target, before?, limit? })`               | The responses about a target, the latest first (3 by default, at most 50)                            |
-| `missingRequired(owner)`                                             | The owner's responses with required fields empty, and those fields                                   |
+| Method                                                                             | Answers / does                                                                                                                             |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `save(revisionId, answers, options?)`                                              | A response bound to the revision; answers named are set (null clears), the others kept                                                     |
+| `get(id)`                                                                          | `ResponseDetail` (revision, answers by code, `outOfNormal`) or null                                                                        |
+| `list({ owner?, target?, templateId?, completed?, limit? })`                       | Live responses, the latest filled first                                                                                                    |
+| `validate(id)`                                                                     | `Validation`: `ok`, `missing` required fields, `issues` (`answers.<code>`)                                                                 |
+| `complete(id, version)`, `reopen(id, version, reason?)`                            | Completion needs every required field; a completed response is not changed or removed until reopened                                       |
+| `remove(id, version)`, `restore(id, version)`                                      | Soft delete of an open response and back                                                                                                   |
+| `previous(id)`, `compare(id)`                                                      | The previous response about the same target (any revision); each field beside it, with `delta`                                             |
+| `history({ templateId, target, fieldCode, limit? })`                               | A field's answers about one target, the latest first                                                                                       |
+| `requirement(context)`                                                             | A `@handijitcom/workflow` requirement: `true`, or the sentence of what is missing                                                          |
+| `start({ templateId, day?, owner?, target?, filledAt?, filledBy?, prefillFrom? })` | A new response on the revision in force on the day (default today), empty or with an earlier one's answers (`"previous"` or a response id) |
+| `prefill({ templateId, target?, from?, day?, filledAt? })`                         | What a new response would start with: the revision in force, an earlier response's `answers`, `skipped`; writes nothing                    |
+| `previousFor({ templateId, target, before?, limit? })`                             | The responses about a target, the latest first (3 by default, at most 50)                                                                  |
+| `missingRequired(owner)`                                                           | The owner's responses with required fields empty, and those fields                                                                         |
 
 `save`'s options: `id` and `version` (a change), `owner`, `target`
 (`{ type: "<package>.<entity>", id }`), `filledAt` (default now), `filledBy` (a user or employee
 id), `notes` by code, `fillNormal`. `requirement` params: `template` (a code; at least one response
 of it is then needed) and `completed: true`. The flow's subject is the responses' owner.
 
+### Engine bridge (`/sqlite`)
+
+`formTemplateService(forms, { targetType, ownerKindField?, targetKindField?, kinds? })` is the
+`RecordService` behind `formTemplateRecord`: it saves the code, the name and the kinds and leaves
+the fields, the description, the status and the target type as they are. `kinds` serves only those
+kinds (an engine with a record per kind).
+
+`formOps(world, forms, { targetType, module?, channel?, maxFields?, texts? })` answers, over
+engine-kit's `operationTable` (`forms` is the prefix, `channel` changes it):
+
+| Channel                      | Input → value                                                                                                              |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `forms.template.publish`     | `{ id, version, effectiveFrom? }` → the revision's number                                                                  |
+| `forms.template.fields.get`  | `{ id }` → `{ id, version, fields }`                                                                                       |
+| `forms.template.fields.save` | `{ id, version, fields }`, or a new template's `{ code, name, kind, ownerKind?, targetKind?, fields }` → `{ id, version }` |
+| `forms.template.match`       | `{ kind, ownerKind?, targetKind? }` → `{ template, name, fields }` with each `normalAnswer`, or null                       |
+| `forms.response.start`       | `{ owner, template?, kind?, ownerKind?, targetKind?, target?, prefillFrom? }` → the response's id                          |
+| `forms.response.answer`      | `{ id, version, values }` → `{ version, outOfNormal }`; every other field takes its normal answer                          |
+| `forms.response.previous`    | `{ template, target, limit? }` → `{ id, filledAt, answers }[]`                                                             |
+| `forms.response.prefill`     | `{ template, target?, from?, day? }` → `{ revision, fields, from, answers, skipped }`                                      |
+
 ### Pure functions
 
-| Function                                                     | What                                                                               |
-| ------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
-| `checkFields(input, texts?)`                                 | A field list read with defaults, and every issue under `fields.<i>.<part>`         |
-| `checkAnswer(field, raw, texts?)`                            | `{ ok: true, value }` (null clears) or `{ ok: false, message }`                    |
-| `answerNormal(field, value)`                                 | Within normal: `true`, `false` or `null` (no normal)                               |
-| `normalValue(field)`, `normalAnswers(fields)`                | Quick entry's one normal answer per field                                          |
-| `validateAnswers(fields, answers, texts?)`                   | Required-field `Validation` over answers or plain values (a screen, before saving) |
-| `compareAnswers(fields, current, previous)`                  | `FieldComparison[]`                                                                |
-| `isAnswered(value)`, `sameValue(a, b)`, `formatNumber(qty4)` | Helpers                                                                            |
+| Function                                                     | What                                                                                |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| `checkFields(input, texts?)`                                 | A field list read with defaults, and every issue under `fields.<i>.<part>`          |
+| `checkAnswer(field, raw, texts?)`                            | `{ ok: true, value }` (null clears) or `{ ok: false, message }`                     |
+| `answerNormal(field, value)`                                 | Within normal: `true`, `false` or `null` (no normal)                                |
+| `normalValue(field)`, `normalAnswers(fields)`                | Quick entry's one normal answer per field                                           |
+| `validateAnswers(fields, answers, texts?)`                   | Required-field `Validation` over answers or plain values (a screen, before saving)  |
+| `compareAnswers(fields, current, previous, previousFields?)` | `FieldComparison[]`; a table's `rows` one by one                                    |
+| `isAnswered(value)`, `sameValue(a, b)`, `formatNumber(qty4)` | Helpers                                                                             |
+| `prefillAnswers(fields, previous, previousFields?)`          | `{ answers, skipped }` for a new response from an earlier one's answers             |
+| `printAnswers(fields, answers, texts?)`                      | `PrintedAnswer[]` for a printout: label, value in words, a table's columns and rows |
+| `answerText(field, value, texts?)`                           | One answer in words                                                                 |
+| `formTemplateRecord({ kinds, ownerKind?, targetKind?, … })`  | The template as engine-kit's `RecordDefinition`                                     |
+| `formChannels(prefix?)`, `formOperations(prefix?)`           | The channels of `formOps`, and each one's access for `engineChannels`               |
 
-Constants: `FIELD_KINDS`, `TEMPLATE_STATUSES`, `LIMITS`,
+Constants: `FIELD_KINDS`, `COLUMN_KINDS`, `TEMPLATE_STATUSES`, `LIMITS`,
 `CODE_PATTERN`, `REF_TYPE_PATTERN`, `NUMBER_SCALE`. Errors: `DynamicFormError` (`INVALID`,
 `NOT_FOUND`, `CONFLICT`: data contract §10 codes), `isDynamicFormError`, `reviveDynamicFormError`,
 `invalidFields`. Data's own refusals pass through as `DataError` (`VERSION_CONFLICT` with
@@ -255,10 +358,15 @@ Constants: `FIELD_KINDS`, `TEMPLATE_STATUSES`, `LIMITS`,
 | `text`        | `multiline` (false), `maxLength` 1–10 000 (1 000)                                        | text, trimmed                             | none                                        |
 | `photo`       | `maxCount` 1–20 (10)                                                                     | distinct references (≤ 128 characters)    | none                                        |
 | `signature`   | —                                                                                        | `{ ref, signer, signedAt }`               | none                                        |
+| `table`       | `columns` (1–20), `maxRows` 1–200 (50)                                                   | rows, each `{ <column>: value or null }`  | no cell is out of its column's normal       |
 
 Every field has `code` (`^[a-z][a-z0-9_]{0,63}$`, stable across revisions), `label`, `section`,
 `help` and `required`. A number's value must fit its `decimals` (`decimals: 1` takes `12,5` as
 `125000`, refuses `12,55`).
+
+A table's column is a field of one of the first six types with the same parts (no section); its
+`required` asks for the cell in every row. A row keeps every column, an empty cell as null; a blank
+row is dropped. The first column names a row: `compareAnswers` pairs the rows of two answers by it.
 
 ## Events
 
@@ -292,6 +400,13 @@ event (engine servis `hook.responseAnswered`).
 - **The previous response** is the latest live one before it (by `filled_at`, then id) of the same
   template, any revision, about the same target; fields are matched by code, and a code whose type
   changed between revisions is not comparable. A field may be coded `constructor` like any other.
+- **A table is checked by the cell.** A refused cell is named `answers.<code>.<row>.<column>` (rows
+  from 0), its sentence begins with the row ("2. satır: …"). An empty required cell is kept in a
+  draft and stops completion, whether the table itself is required or not.
+- **Prefilling carries what still fits**: an answer whose field has the same type and still takes
+  the value, a table cell by cell. A photo, a signature and a note are never carried over; `skipped`
+  names every field not carried whole. A response is only filled from one of the same template and,
+  when both name a target, about the same record. The earlier response is never touched.
 - **A revision is in force from its day.** `start` fills the revision in force on the day; a
   correction of an older revision published later (an earlier `effectiveFrom`) wins on its days.
   An unchanged draft publishes nothing, whatever day is given.
@@ -327,9 +442,9 @@ random calls of the pure functions and 1,100 random scenarios of 200 service cal
 
 | File                | Raw      | Gzip     | Brotli   | Gzip budget |
 | ------------------- | -------- | -------- | -------- | ----------- |
-| `build/index.mjs`   | 33.74 kB | 9.24 kB  | 8.20 kB  | 10.00 kB    |
-| `build/sqlite.mjs`  | 53.62 kB | 12.39 kB | 10.70 kB | 13.50 kB    |
-| `build/testing.mjs` | 2.25 kB  | 0.91 kB  | 0.80 kB  | 1.20 kB     |
+| `build/index.mjs`   | 52.37 kB | 13.92 kB | 12.30 kB | 15.00 kB    |
+| `build/sqlite.mjs`  | 72.19 kB | 16.60 kB | 14.31 kB | 19.00 kB    |
+| `build/testing.mjs` | 2.95 kB  | 1.12 kB  | 0.99 kB  | 1.40 kB     |
 
 | Entry       | ESM                 | CommonJS            | Types                                       |
 | ----------- | ------------------- | ------------------- | ------------------------------------------- |

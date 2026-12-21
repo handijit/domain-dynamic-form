@@ -3,6 +3,7 @@ import type { Qty4 } from "@handijitcom/decimal";
 
 import {
   CODE_PATTERN,
+  COLUMN_KINDS,
   FIELD_KINDS,
   LIMITS,
 } from "../constants/dynamic-form.constants";
@@ -10,19 +11,32 @@ import { DYNAMIC_FORM_TEXTS } from "../constants/texts.constants";
 import type { DynamicFormTexts } from "../constants/texts.constants";
 import isPlainObject from "../helpers/is-plain-object.helper";
 import stepOf from "../helpers/step-of.helper";
-import type { ChoiceOption, Field, FieldKind } from "../types/model";
+import type {
+  ChoiceOption,
+  Field,
+  FieldKind,
+  TableColumn,
+} from "../types/model";
 import fillText from "./fill-text";
 
 /** Whether an optional input part is left out. */
 const isAbsent = (value: unknown): boolean =>
   value === undefined || value === null;
 
+/** What a field list is made of: a template's fields, or a table's columns. */
+type ListRules = {
+  readonly kinds: readonly FieldKind[];
+  readonly kindInvalid: string;
+  readonly codeDuplicate: string;
+};
+
 /** Reads one field input, collecting its issues under `path`. */
 const readField = (
   raw: unknown,
   path: string,
   texts: DynamicFormTexts,
-  issues: FieldIssue[]
+  issues: FieldIssue[],
+  rules: ListRules
 ): Field | null => {
   const t = texts.fields;
   const issue = (field: string, message: string): void => {
@@ -33,8 +47,8 @@ const readField = (
     return null;
   }
   const kind = raw.kind as FieldKind;
-  if (!FIELD_KINDS.includes(kind)) {
-    issue("kind", t.kindInvalid);
+  if (!rules.kinds.includes(kind)) {
+    issue("kind", rules.kindInvalid);
     return null;
   }
 
@@ -264,12 +278,66 @@ const readField = (
       };
     case "signature":
       return { ...base, kind };
+    case "table": {
+      const list = raw.columns;
+      let columns: TableColumn[] = [];
+      if (!Array.isArray(list) || list.length === 0)
+        issue("columns", t.columnsRequired);
+      else if (list.length > LIMITS.columns)
+        issue("columns", fillText(t.tooManyColumns, { max: LIMITS.columns }));
+      else
+        columns = readList(list, `${path}.columns`, texts, issues, {
+          kinds: COLUMN_KINDS,
+          kindInvalid: t.columnKindInvalid,
+          codeDuplicate: t.columnCodeDuplicate,
+        }).map((column) => ({ ...(column as TableColumn), section: "" }));
+      return {
+        ...base,
+        kind,
+        columns,
+        maxRows: whole(
+          "maxRows",
+          LIMITS.rowsDefault,
+          1,
+          LIMITS.rows,
+          fillText(t.rowCountInvalid, { max: LIMITS.rows })
+        ),
+      };
+    }
   }
 };
 
+/** Reads a list of field inputs, each code once, collecting the issues under `path`. */
+function readList(
+  input: readonly unknown[],
+  path: string,
+  texts: DynamicFormTexts,
+  issues: FieldIssue[],
+  rules: ListRules
+): Field[] {
+  const fields: Field[] = [];
+  const seen = new Set<string>();
+  input.forEach((raw, index) => {
+    const at = `${path}.${String(index)}`;
+    const field = readField(raw, at, texts, issues, rules);
+    if (field === null) return;
+    if (field.code !== "") {
+      if (seen.has(field.code))
+        issues.push({
+          field: `${at}.code`,
+          message: fillText(rules.codeDuplicate, { code: field.code }),
+        });
+      seen.add(field.code);
+    }
+    fields.push(field);
+  });
+  return fields;
+}
+
 /**
  * A template's field list as an editor gave it, read into fields with their defaults, and every
- * issue under `fields.<index>.<part>` (codes unique, labels given, each type's parts sound). The
+ * issue under `fields.<index>.<part>` (a table's under `fields.<index>.columns.<index>.<part>`;
+ * codes unique, labels given, each type's parts sound). The
  * fields are sound only when `issues` is empty. It takes anything, as a list sent across the
  * data process's bridge may be anything.
  */
@@ -289,21 +357,10 @@ const checkFields = (
     });
     return { fields: [], issues };
   }
-  const fields: Field[] = [];
-  const seen = new Set<string>();
-  input.forEach((raw: unknown, index) => {
-    const path = `fields.${String(index)}`;
-    const field = readField(raw, path, texts, issues);
-    if (field === null) return;
-    if (field.code !== "") {
-      if (seen.has(field.code))
-        issues.push({
-          field: `${path}.code`,
-          message: fillText(texts.fields.codeDuplicate, { code: field.code }),
-        });
-      seen.add(field.code);
-    }
-    fields.push(field);
+  const fields = readList(input, "fields", texts, issues, {
+    kinds: FIELD_KINDS,
+    kindInvalid: texts.fields.kindInvalid,
+    codeDuplicate: texts.fields.codeDuplicate,
   });
   return { fields, issues };
 };

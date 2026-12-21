@@ -15,15 +15,15 @@ trap 'rm -rf "$WORK"; rm -f "$TARBALL"' EXIT
 cd "$WORK"
 npm init -y >/dev/null
 npm install --ignore-scripts --no-audit --no-fund --loglevel=error \
-  "$TARBALL" "@handijitcom/data@^2.0.0" "@handijitcom/date@^1.0.0" "@handijitcom/decimal@^1.0.0" "@handijitcom/tr@^1.1.0"
+  "$TARBALL" "@handijitcom/data@^2.6.0" "@handijitcom/date@^1.0.0" "@handijitcom/decimal@^1.0.0" "@handijitcom/engine-kit@^2.1.0" "@handijitcom/tr@^1.1.0"
 
 cat > esm.mjs <<'JS'
 import { DatabaseSync } from "node:sqlite";
 
 import { createDataContext, migrateDataTables } from "@handijitcom/data/sqlite";
-import { checkAnswer, checkFields, isDynamicFormError } from "@handijitcom/domain-dynamic-form";
-import { createDynamicFormService, migrateDynamicFormSchema } from "@handijitcom/domain-dynamic-form/sqlite";
-import { createEventLog, templateInput } from "@handijitcom/domain-dynamic-form/testing";
+import { checkAnswer, checkFields, formChannels, formTemplateRecord, isDynamicFormError } from "@handijitcom/domain-dynamic-form";
+import { createDynamicFormService, formOps, formTemplateService, migrateDynamicFormSchema } from "@handijitcom/domain-dynamic-form/sqlite";
+import { createEventLog, sampleTable, templateInput } from "@handijitcom/domain-dynamic-form/testing";
 
 const { fields, issues } = checkFields([{ kind: "number", code: "km", label: "Kilometre", min: 0 }]);
 if (issues.length !== 0 || checkAnswer(fields[0], -10_000).ok)
@@ -55,6 +55,28 @@ if (
   forms.templates.list({ query: "arac" })[0]?.id !== template.id
 )
   throw new Error("ESM: the sqlite and testing entries are broken");
+
+const record = formTemplateRecord({ kinds: [{ value: "intake", label: "Kabul" }] });
+const service = formTemplateService(forms, { targetType: "asset.object" });
+const work = (_label, run) => run();
+const ops = formOps(
+  { isModuleOn: () => true, track: work, transaction: (run) => run() },
+  forms,
+  { targetType: "asset.object" }
+);
+const channels = formChannels();
+const tones = ops[channels.saveFields]({ code: "RENK", name: "Renk", kind: "intake", fields: [sampleTable()] });
+ops[channels.publish]({ id: tones.value.id, version: tones.value.version });
+const card = ops[channels.start]({ template: tones.value.id, owner: target, target });
+const answered = ops[channels.answer]({ id: card.value, version: 1, values: { tones: [{ tone: "7.1", gram: 300_000 }] } });
+const next = ops[channels.prefill]({ template: tones.value.id, target: target.id });
+if (
+  record.channel !== "forms.template" ||
+  service.get(template.id)?.name !== "Araç kabul" ||
+  !answered.ok ||
+  next.value.answers.tones[0].tone !== "7.1"
+)
+  throw new Error("ESM: the engine bridge is broken");
 db.close();
 console.log("@handijitcom/domain-dynamic-form and its /sqlite, /testing entries: ESM OK");
 JS

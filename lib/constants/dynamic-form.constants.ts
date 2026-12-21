@@ -1,4 +1,4 @@
-import type { FieldKind, TemplateStatus } from "../types/model";
+import type { FieldKind, TableColumn, TemplateStatus } from "../types/model";
 
 /** The field types, in the order an editor offers them. */
 const FIELD_KINDS: readonly FieldKind[] = Object.freeze([
@@ -10,6 +10,17 @@ const FIELD_KINDS: readonly FieldKind[] = Object.freeze([
   "text",
   "photo",
   "signature",
+  "table",
+]);
+
+/** The field types a table's column may be: those that hold one plain value. */
+const COLUMN_KINDS: readonly TableColumn["kind"][] = Object.freeze([
+  "yes_no",
+  "choice",
+  "number",
+  "measurement",
+  "scale",
+  "text",
 ]);
 
 /** Whether a template takes new responses. */
@@ -46,6 +57,11 @@ const LIMITS = Object.freeze({
   /** A photo's or a signature image's reference. */
   ref: 128,
   signer: 200,
+  /** Columns of one table field. */
+  columns: 20,
+  /** The largest `maxRows` of a table field, and its default. */
+  rows: 200,
+  rowsDefault: 50,
   /** An answer's note. */
   note: 1000,
   /** The widest a scale may be (`max - min`), and the farthest its ends may lie from 0. */
@@ -73,6 +89,7 @@ const NUMBER_SCALE = 4;
 
 export {
   CODE_PATTERN,
+  COLUMN_KINDS,
   FIELD_KINDS,
   LIMITS,
   NUMBER_SCALE,

@@ -13,7 +13,8 @@ import type {
 import { DYNAMIC_FORM_TABLES } from "./tables";
 
 /**
- * The module's tables (data contract §2–§6; declared in `DYNAMIC_FORM_TABLES`).
+ * The module's tables as the first step makes them (data contract §2–§6; declared in
+ * `DYNAMIC_FORM_TABLES`).
  *
  * - Every table carries the common columns: a UUIDv7 `id`, `version` (the optimistic lock only;
  *   a template's published revision is `revision_no`), ISO 8601 `created_at` and `updated_at`,
@@ -105,11 +106,42 @@ CREATE UNIQUE INDEX dynamicform_answer_field_idx ON dynamicform_answer (response
 `;
 
 /**
- * Every step, in order: step `n` takes the tables from version `n - 1` to `n`. The tables are
- * one step: no file was made before 1.0.0.
+ * The second step: an answer may be a table's. SQLite cannot change a CHECK in place, so the
+ * answers' table is made anew with the wider one and every row (removed ones too) carried over as
+ * it is, in its order; nothing refers to an answer, so no foreign key moves.
+ */
+const TABLE_ANSWER_SQL = `
+CREATE TABLE dynamicform_answer_v2 (
+  ${COMMON_COLUMNS_SQL},
+  response_id TEXT NOT NULL REFERENCES dynamicform_response (id),
+  field_code TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('yes_no', 'choice', 'number', 'text', 'measurement', 'scale', 'photo', 'signature', 'table')),
+  value_bool INTEGER CHECK (value_bool IS NULL OR value_bool IN (0, 1)),
+  value_number INTEGER,
+  value_int INTEGER,
+  value_text TEXT,
+  value_json TEXT CHECK (value_json IS NULL OR json_valid(value_json)),
+  normal INTEGER CHECK (normal IS NULL OR normal IN (0, 1)),
+  note TEXT NOT NULL DEFAULT ''
+);
+INSERT INTO dynamicform_answer_v2
+  (id, version, created_at, updated_at, deleted_at, response_id, field_code, kind,
+   value_bool, value_number, value_int, value_text, value_json, normal, note)
+  SELECT id, version, created_at, updated_at, deleted_at, response_id, field_code, kind,
+         value_bool, value_number, value_int, value_text, value_json, normal, note
+    FROM dynamicform_answer ORDER BY rowid;
+DROP TABLE dynamicform_answer;
+ALTER TABLE dynamicform_answer_v2 RENAME TO dynamicform_answer;
+CREATE UNIQUE INDEX dynamicform_answer_field_idx ON dynamicform_answer (response_id, field_code) WHERE deleted_at IS NULL;
+`;
+
+/**
+ * Every step, in order: step `n` takes the tables from version `n - 1` to `n`. A step a file may
+ * have run never changes: a new one follows it.
  */
 const DYNAMIC_FORM_SCHEMA_STEPS: readonly ModuleStep[] = [
   DYNAMIC_FORM_SCHEMA_SQL,
+  TABLE_ANSWER_SQL,
 ];
 
 /** The version this package's service expects. */

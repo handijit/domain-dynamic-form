@@ -2,6 +2,7 @@
 // the entry's public contract; this file holds no logic.
 import {
   CODE_PATTERN,
+  COLUMN_KINDS,
   FIELD_KINDS,
   LIMITS,
   NUMBER_SCALE,
@@ -16,11 +17,20 @@ import type {
 import DynamicFormError from "./core/DynamicFormError";
 import type { DynamicFormErrorCode } from "./core/DynamicFormError";
 import answerNormal from "./modules/answer-normal";
+import answerText from "./modules/answer-text";
 import checkAnswer from "./modules/check-answer";
 import type { AnswerCheck } from "./modules/check-answer";
 import checkFields from "./modules/check-fields";
 import compareAnswers from "./modules/compare-answers";
 import fillText from "./modules/fill-text";
+import { formChannels, formOperations } from "./modules/form-channels";
+import type { FormAction } from "./modules/form-channels";
+import formTemplateRecord from "./modules/form-template-record";
+import type {
+  FormKindField,
+  FormOption,
+  FormTemplateRecordOptions,
+} from "./modules/form-template-record";
 import formatNumber from "./modules/format-number";
 import invalidFields from "./modules/invalid-fields";
 import isAnswered from "./modules/is-answered";
@@ -28,6 +38,8 @@ import isDynamicFormError from "./modules/is-dynamic-form-error";
 import mergeDynamicFormTexts from "./modules/merge-dynamic-form-texts";
 import normalAnswers from "./modules/normal-answers";
 import normalValue from "./modules/normal-value";
+import prefillAnswers from "./modules/prefill-answers";
+import printAnswers from "./modules/print-answers";
 import reviveDynamicFormError from "./modules/revive-dynamic-form-error";
 import sameValue from "./modules/same-value";
 import validateAnswers from "./modules/validate-answers";
@@ -37,11 +49,13 @@ import type {
   AnswersInput,
   FieldInput,
   HistoryInput,
+  PrefillInput,
   PreviousInput,
   PublishOptions,
   ResponseListInput,
   ResponseSaveOptions,
   StartInput,
+  TableColumnInput,
   TemplateInput,
   TemplateListInput,
   TemplateMatchInput,
@@ -50,6 +64,8 @@ import type {
   Answer,
   AnsweredField,
   AnswerValue,
+  CellComparison,
+  CellValue,
   ChoiceField,
   ChoiceOption,
   Comparison,
@@ -62,14 +78,21 @@ import type {
   MissingRequired,
   NumberField,
   PhotoField,
+  Prefill,
+  PrefilledAnswers,
+  PrintedAnswer,
   RecordRef,
   ResponseDetail,
   ResponseRow,
   Revision,
   RevisionSummary,
+  RowComparison,
   ScaleField,
   Signature,
   SignatureField,
+  TableColumn,
+  TableField,
+  TableRow,
   TemplateDetail,
   TemplateRow,
   TemplateStatus,
@@ -80,15 +103,20 @@ import type {
 
 export {
   answerNormal,
+  answerText,
   checkAnswer,
   checkFields,
   CODE_PATTERN,
+  COLUMN_KINDS,
   compareAnswers,
   DYNAMIC_FORM_TEXTS,
   DynamicFormError,
   FIELD_KINDS,
   fillText,
   formatNumber,
+  formChannels,
+  formOperations,
+  formTemplateRecord,
   invalidFields,
   isAnswered,
   isDynamicFormError,
@@ -97,6 +125,8 @@ export {
   normalAnswers,
   normalValue,
   NUMBER_SCALE,
+  prefillAnswers,
+  printAnswers,
   REF_TYPE_PATTERN,
   reviveDynamicFormError,
   sameValue,
@@ -109,6 +139,8 @@ export type {
   AnsweredField,
   AnswersInput,
   AnswerValue,
+  CellComparison,
+  CellValue,
   ChoiceField,
   ChoiceOption,
   Comparison,
@@ -122,13 +154,21 @@ export type {
   FieldComparison,
   FieldInput,
   FieldKind,
+  FormAction,
+  FormKindField,
+  FormOption,
+  FormTemplateRecordOptions,
   HistoryInput,
   HistoryPoint,
   MeasurementField,
   MissingRequired,
   NumberField,
   PhotoField,
+  Prefill,
+  PrefilledAnswers,
+  PrefillInput,
   PreviousInput,
+  PrintedAnswer,
   PublishOptions,
   RecordRef,
   ResponseDetail,
@@ -139,10 +179,15 @@ export type {
   Revision,
   RevisionId,
   RevisionSummary,
+  RowComparison,
   ScaleField,
   Signature,
   SignatureField,
   StartInput,
+  TableColumn,
+  TableColumnInput,
+  TableField,
+  TableRow,
   TemplateDetail,
   TemplateId,
   TemplateInput,

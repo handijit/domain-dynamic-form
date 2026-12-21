@@ -9,6 +9,7 @@ import * as testing from "../lib/testing";
 
 const PURE_EXPORTS = [
   "CODE_PATTERN",
+  "COLUMN_KINDS",
   "DYNAMIC_FORM_TEXTS",
   "DynamicFormError",
   "FIELD_KINDS",
@@ -17,10 +18,14 @@ const PURE_EXPORTS = [
   "REF_TYPE_PATTERN",
   "TEMPLATE_STATUSES",
   "answerNormal",
+  "answerText",
   "checkAnswer",
   "checkFields",
   "compareAnswers",
   "fillText",
+  "formChannels",
+  "formOperations",
+  "formTemplateRecord",
   "formatNumber",
   "invalidFields",
   "isAnswered",
@@ -28,6 +33,8 @@ const PURE_EXPORTS = [
   "mergeDynamicFormTexts",
   "normalAnswers",
   "normalValue",
+  "prefillAnswers",
+  "printAnswers",
   "reviveDynamicFormError",
   "sameValue",
   "validateAnswers",
@@ -42,12 +49,15 @@ const SQLITE_EXPORTS = [
   "answerId",
   "createDynamicFormService",
   "dynamicFormSchemaVersion",
+  "formOps",
+  "formTemplateService",
   "migrateDynamicFormSchema",
 ] as const;
 
 const TESTING_EXPORTS = [
   "createEventLog",
   "sampleFields",
+  "sampleTable",
   "templateInput",
 ] as const;
 
@@ -67,12 +77,13 @@ describe("public entry points", () => {
   test("should keep the constant lists frozen", () => {
     for (const list of [
       pure.FIELD_KINDS,
+      pure.COLUMN_KINDS,
       pure.TEMPLATE_STATUSES,
       pure.LIMITS,
       sqlite.DYNAMIC_FORM_TABLES,
     ])
       expect(Object.isFrozen(list)).toBe(true);
-    expect(pure.FIELD_KINDS).toHaveLength(8);
+    expect(pure.FIELD_KINDS).toHaveLength(9);
     expect(pure.NUMBER_SCALE).toBe(4);
   });
 });
