@@ -18,6 +18,8 @@ const OTHER_ENTRIES = {
     "../sqlite/*",
     "../testing",
     "../testing/*",
+    "../react",
+    "../react/*",
     "../constants/*",
     "../core/*",
     "../helpers/*",
@@ -35,9 +37,20 @@ const NO_ELECTRON = {
     "The package never imports Electron: the program opens the file and passes the connection in.",
 };
 
+const NO_REACT = {
+  regex: "^react(-dom)?(/.*)?$",
+  message: "Only the react entry carries React.",
+};
+
+const NO_COMPONENTS = {
+  group: ["@handijitcom/ui", "@handijitcom/ui/*", "@handijitcom/app-kit/*"],
+  message: "Only the react entry carries components.",
+};
+
 export default [
   ...library({
     rootDir: import.meta.dirname,
+    react: ["lib/react/**/*.{ts,tsx}"],
     layers: {
       // The pure entry loads in every process: main, the data process, a preload and a page.
       index: {
@@ -53,10 +66,14 @@ export default [
               "../sqlite/*",
               "../testing",
               "../testing/*",
+              "../react",
+              "../react/*",
             ],
             message:
               "The pure entry stands alone; it depends on no other entry.",
           },
+          NO_REACT,
+          NO_COMPONENTS,
           NO_ELECTRON,
         ],
       },
@@ -64,13 +81,26 @@ export default [
       sqlite: {
         environment: "main",
         zod: "forbid",
-        restrict: [OTHER_ENTRIES, NO_ELECTRON],
+        restrict: [OTHER_ENTRIES, NO_REACT, NO_COMPONENTS, NO_ELECTRON],
+      },
+      // The screens, in the renderer.
+      react: {
+        environment: "renderer",
+        restrict: [
+          {
+            ...OTHER_ENTRIES,
+            group: OTHER_ENTRIES.group.filter(
+              (path) => !path.startsWith("../react")
+            ),
+          },
+          NO_ELECTRON,
+        ],
       },
       // Tests of a program or a package that builds on the card; no file of its own.
       testing: {
         environment: "main",
         zod: "forbid",
-        restrict: [OTHER_ENTRIES, NO_ELECTRON],
+        restrict: [OTHER_ENTRIES, NO_REACT, NO_COMPONENTS, NO_ELECTRON],
       },
     },
   }),

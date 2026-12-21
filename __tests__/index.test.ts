@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import * as pure from "../lib/index";
+import * as react from "../lib/react";
 import * as sqlite from "../lib/sqlite";
 import * as testing from "../lib/testing";
 
@@ -32,6 +33,7 @@ const PURE_EXPORTS = [
   "isDynamicFormError",
   "mergeDynamicFormTexts",
   "normalAnswers",
+  "normalText",
   "normalValue",
   "prefillAnswers",
   "printAnswers",
@@ -54,6 +56,16 @@ const SQLITE_EXPORTS = [
   "migrateDynamicFormSchema",
 ] as const;
 
+const REACT_EXPORTS = [
+  "AnswerComparison",
+  "DynamicFormTextsProvider",
+  "FormAnswers",
+  "FormFill",
+  "FormFillDialog",
+  "useDynamicFormTexts",
+  "useFormFill",
+] as const;
+
 const TESTING_EXPORTS = [
   "createEventLog",
   "sampleFields",
@@ -68,6 +80,10 @@ describe("public entry points", () => {
 
   test("should expose exactly the documented surface of the sqlite entry", () => {
     expect(Object.keys(sqlite).sort()).toEqual([...SQLITE_EXPORTS].sort());
+  });
+
+  test("should expose exactly the documented surface of the react entry", () => {
+    expect(Object.keys(react).sort()).toEqual([...REACT_EXPORTS].sort());
   });
 
   test("should expose exactly the documented surface of the testing entry", () => {

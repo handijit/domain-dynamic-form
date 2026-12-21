@@ -25,6 +25,15 @@ const ALLOWED = {
     "@handijitcom/engine-kit",
   ],
   sqlite: [...PEERS, "@handijitcom/domain-dynamic-form"],
+  react: [
+    "@handijitcom/data",
+    "@handijitcom/domain-dynamic-form",
+    "@handijitcom/app-kit/react",
+    "@handijitcom/ui",
+    "react",
+    "react/jsx-runtime",
+    "react-bootstrap-icons",
+  ],
   testing: [],
 };
 
@@ -84,6 +93,23 @@ for (const entry of Object.keys(ALLOWED)) {
     );
   }
 }
+
+// Every colour, space and type size is a token of @handijitcom/ui (TASARIM section 13): an unknown
+// --hd-* name is a typo, a raw colour a palette of the package's own.
+const tokens = new Set(
+  readFileSync(require.resolve("@handijitcom/ui/tokens.css"), "utf8").match(
+    /--hd-[a-z0-9-]+(?=\s*:)/g
+  )
+);
+const css = readFileSync("build/styles.css", "utf8").replace(
+  /\/\*[\s\S]*?\*\//g,
+  ""
+);
+for (const token of new Set(css.match(/--hd-[a-z0-9-]+/g) ?? []))
+  if (!tokens.has(token))
+    fail(`build/styles.css: ${token} is not a token of @handijitcom/ui`);
+if (/#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|oklch|lab)\(/i.test(css))
+  fail("build/styles.css: a colour of its own");
 
 const manifest = JSON.parse(readFileSync("package.json", "utf8"));
 const promised = new Set([manifest.main, manifest.module, manifest.types]);

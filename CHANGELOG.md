@@ -6,6 +6,28 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-22
+
+### Added
+
+- The `/react` entry and `styles.css`: `useFormFill`, `FormFill` and `FormFillDialog` (every field
+  type; a table's rows added, removed and walked with the keyboard; the previous response carried
+  over with "Aynısını kullan", taken back, and each change shown; every refusal at its field or
+  cell), `FormAnswers` (a response read only), `AnswerComparison` (responses side by side),
+  `DynamicFormTextsProvider`. A photo and a signature are the program's own controls (`ports`).
+- `normalText`: a field's normal in words.
+- `forms.response.previous` answers each response's own `fields`, so one filled on another revision
+  can be read and compared.
+- The `fill` and `view` sentences of `DYNAMIC_FORM_TEXTS`.
+- Optional peers for the screens: `@handijitcom/ui` ^4.14.0, `@handijitcom/app-kit` ^7.1.0, `react`
+  ^19.0.0, `react-bootstrap-icons` >=1.11.0. The other entries do not load them.
+
+### Fixed
+
+Behaviour of the service engine's measurement dialog that the screens do not carry over:
+
+- A yes/no nobody touched was recorded as "Hayır"; it stays unanswered.
+
 ## [1.2.0] - 2026-12-22
 
 ### Added

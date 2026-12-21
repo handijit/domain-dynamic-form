@@ -9,9 +9,11 @@ import { brotliCompressSync, gzipSync } from "node:zlib";
 const BUDGETS = {
   "build/index.mjs": 15_000,
   "build/sqlite.mjs": 19_000,
+  "build/react.mjs": 12_000,
   "build/testing.mjs": 1_400,
+  "build/styles.css": 900,
 };
-const ENTRIES = ["index", "sqlite", "testing"];
+const ENTRIES = ["index", "sqlite", "react", "testing"];
 const OUTPUTS = [
   ...Object.keys(BUDGETS),
   ...ENTRIES.map((entry) => `build/${entry}.cjs`),

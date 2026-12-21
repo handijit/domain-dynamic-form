@@ -220,11 +220,16 @@ describe("the service engine's forms module on the bridge", () => {
       code: "NOT_FOUND",
       details: { reason: "responseNotFound" },
     });
-    const previous = valueOf<{ id: string }[]>("forms.response.previous", {
-      target: VEHICLE.id,
-      template: id,
-    });
+    const previous = valueOf<{ id: string; fields: { code: string }[] }[]>(
+      "forms.response.previous",
+      {
+        target: VEHICLE.id,
+        template: id,
+      }
+    );
     expect(previous.map((row) => row.id)).toContain(first);
+    // Each with the fields it was filled on: a screen reads and compares it by them.
+    expect(previous.every((row) => row.fields.length > 0)).toBe(true);
     expect(
       valueOf<unknown[]>("forms.response.previous", {
         target: VEHICLE.id,

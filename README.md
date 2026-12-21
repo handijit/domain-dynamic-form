@@ -14,7 +14,8 @@ they were filled on, **required-field validation** a work order's completion or 
 `@handijitcom/workflow` transition can require, **comparison with the previous response** about the
 same record, **prefilling** from it, **quick entry** that writes only the out-of-normal answers,
 **printout data**, the **template record and the operations** of an engine, template **selection** by
-owner and target kind, and a **rule hook event** per answered field. Intake, field,
+owner and target kind, a **rule hook event** per answered field, and the **React screens** that fill,
+read and compare a form. Intake, field,
 maintenance, measurement and checklist forms sit on it; it keeps no file (`domain-attachment`
 keeps the photos and signatures it refers to).
 
@@ -25,16 +26,19 @@ keeps the photos and signatures it refers to).
   templates by its folded key, never `COLLATE NOCASE`; names sort by `name_sort`
   (`@handijitcom/tr`'s `sortKeyTr`). No sensitive column, no encryption.
 - **No dependencies.** Peers: `@handijitcom/data`, `@handijitcom/date`, `@handijitcom/decimal`,
-  `@handijitcom/engine-kit`, `@handijitcom/tr`.
-- **Three entries by environment**: `@handijitcom/domain-dynamic-form` (pure: model, inputs, the
+  `@handijitcom/engine-kit`, `@handijitcom/tr`; for the screens `@handijitcom/ui`,
+  `@handijitcom/app-kit`, `react`, `react-bootstrap-icons`.
+- **Four entries by environment**: `@handijitcom/domain-dynamic-form` (pure: model, inputs, the
   field and answer checks, normals, validation, comparison, prefilling, printout data, the template
   record,
   `DynamicFormError`, the sentences), `@handijitcom/domain-dynamic-form/sqlite` (tables, migration,
-  the service face, the engine bridge; no Node import of its own) and `@handijitcom/domain-dynamic-form/testing`
+  the service face, the engine bridge; no Node import of its own), `@handijitcom/domain-dynamic-form/react`
+  (filling a form, reading and comparing responses) and `@handijitcom/domain-dynamic-form/testing`
   (sample fields, a template input, an event log).
 - **Sync-safe answers**: an answer's id is derived from its response and field code, so the same
   answer given on two nodes is one row the sync merges field by field.
-- **Tested**: 153 tests, 100 % statements, branches, functions and lines, on real SQLite; the
+- **Tested**: 183 tests, 100 % statements, branches, functions and lines, on real SQLite, the
+  screens scanned by axe; the
   packed tarball installed and run in a clean project as ES module and CommonJS.
 
 ## Table of contents
@@ -45,6 +49,7 @@ keeps the photos and signatures it refers to).
 - [When to use it](#when-to-use-it)
 - [Tables](#tables)
 - [API reference](#api-reference)
+- [Screens](#screens)
 - [Field types](#field-types)
 - [Events](#events)
 - [Semantics](#semantics)
@@ -58,11 +63,13 @@ keeps the photos and signatures it refers to).
 
 ## Requirements
 
-| Entry                                      | Runs in                                 | Needs                                                                                                                                             |
-| ------------------------------------------ | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@handijitcom/domain-dynamic-form`         | anywhere (main, data process, renderer) | `@handijitcom/data` ^2.6.0, `@handijitcom/decimal` ^1.0.0, `@handijitcom/engine-kit` ^2.1.0                                                       |
-| `@handijitcom/domain-dynamic-form/sqlite`  | the process that owns the database      | the above, `@handijitcom/date` ^1.0.0, `@handijitcom/tr` ^1.1.0; a data context (`createDataContext`) over the program's `node:sqlite` connection |
-| `@handijitcom/domain-dynamic-form/testing` | a test runner                           | the above                                                                                                                                         |
+| Entry                                         | Runs in                                 | Needs                                                                                                                                             |
+| --------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@handijitcom/domain-dynamic-form`            | anywhere (main, data process, renderer) | `@handijitcom/data` ^2.6.0, `@handijitcom/decimal` ^1.0.0, `@handijitcom/engine-kit` ^2.1.0                                                       |
+| `@handijitcom/domain-dynamic-form/sqlite`     | the process that owns the database      | the above, `@handijitcom/date` ^1.0.0, `@handijitcom/tr` ^1.1.0; a data context (`createDataContext`) over the program's `node:sqlite` connection |
+| `@handijitcom/domain-dynamic-form/react`      | a renderer                              | the pure entry's, `@handijitcom/ui` ^4.14.0, `@handijitcom/app-kit` ^7.1.0, `react` ^19, `react-bootstrap-icons` ≥ 1.11                           |
+| `@handijitcom/domain-dynamic-form/styles.css` | a renderer                              | after `@handijitcom/ui/styles.css` and `@handijitcom/app-kit/styles.css`                                                                          |
+| `@handijitcom/domain-dynamic-form/testing`    | a test runner                           | the above                                                                                                                                         |
 
 Node.js 24 or later (or Electron's utility process).
 
@@ -319,7 +326,7 @@ engine-kit's `operationTable` (`forms` is the prefix, `channel` changes it):
 | `forms.template.match`       | `{ kind, ownerKind?, targetKind? }` → `{ template, name, fields }` with each `normalAnswer`, or null                       |
 | `forms.response.start`       | `{ owner, template?, kind?, ownerKind?, targetKind?, target?, prefillFrom? }` → the response's id                          |
 | `forms.response.answer`      | `{ id, version, values }` → `{ version, outOfNormal }`; every other field takes its normal answer                          |
-| `forms.response.previous`    | `{ template, target, limit? }` → `{ id, filledAt, answers }[]`                                                             |
+| `forms.response.previous`    | `{ template, target, limit? }` → `{ id, filledAt, fields, answers }[]`, the latest first; `fields` are its own revision's  |
 | `forms.response.prefill`     | `{ template, target?, from?, day? }` → `{ revision, fields, from, answers, skipped }`                                      |
 
 ### Pure functions
@@ -336,6 +343,7 @@ engine-kit's `operationTable` (`forms` is the prefix, `channel` changes it):
 | `prefillAnswers(fields, previous, previousFields?)`          | `{ answers, skipped }` for a new response from an earlier one's answers             |
 | `printAnswers(fields, answers, texts?)`                      | `PrintedAnswer[]` for a printout: label, value in words, a table's columns and rows |
 | `answerText(field, value, texts?)`                           | One answer in words                                                                 |
+| `normalText(field, texts?)`                                  | A field's normal in words ("8 – 12 mm"), empty without one                          |
 | `formTemplateRecord({ kinds, ownerKind?, targetKind?, … })`  | The template as engine-kit's `RecordDefinition`                                     |
 | `formChannels(prefix?)`, `formOperations(prefix?)`           | The channels of `formOps`, and each one's access for `engineChannels`               |
 
@@ -345,6 +353,76 @@ Constants: `FIELD_KINDS`, `COLUMN_KINDS`, `TEMPLATE_STATUSES`, `LIMITS`,
 `invalidFields`. Data's own refusals pass through as `DataError` (`VERSION_CONFLICT` with
 `details.currentVersion`, `NOT_DELETED` for restoring a live template). Texts:
 `DYNAMIC_FORM_TEXTS`, `mergeDynamicFormTexts`, `fillText`.
+
+## Screens
+
+`@handijitcom/domain-dynamic-form/react`, on `@handijitcom/ui` and app-kit. The screens know no
+channel: the program reads and saves, and hands over the fields and the answers.
+
+```tsx
+import {
+  AnswerComparison,
+  FormAnswers,
+  FormFillDialog,
+} from "@handijitcom/domain-dynamic-form/react";
+import "@handijitcom/domain-dynamic-form/styles.css";
+
+// `past`: what `forms.response.previous` answers, the latest first.
+<FormFillDialog
+  title="Renk kartı"
+  fields={fields}
+  previous={past[0] ?? null}
+  ports={{
+    signature: ({ id, field, value, onChange, error }) => (
+      <MySignature
+        id={id}
+        label={field.label}
+        value={value}
+        onChange={onChange}
+        error={error}
+      />
+    ),
+  }}
+  onSave={async (values) => {
+    await saveCard(values); // `forms.response.answer`'s `values`; throw its ServiceError
+    close();
+  }}
+  onClose={close}
+/>;
+
+<FormAnswers fields={past[0].fields} answers={past[0].answers} />;
+<AnswerComparison responses={past.slice(0, 3)} label="Son üç kart" />;
+```
+
+A form of more than seven fields sits on a page:
+
+```tsx
+const form = useFormFill({ fields, previous, start: "previous" });
+const save = () => {
+  const values = form.check(); // null: every refusal is under its field, the focus on the first
+  if (values !== null) void send(values);
+};
+return <FormFill form={form} ports={ports} isDisabled={isSaving} />;
+```
+
+| Export                                                                                            | What                                                                                                                                                                                                                              |
+| ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `useFormFill({ fields, answers?, previous?, start? })`                                            | A form's state: `values`, `errors` by path, `isDirty`, `changes` (what differs from the carried answers), `takePrevious`, `undoPrevious`, `check({ isComplete? })`, `applyIssues(issues)`. `start`: `empty`, `normal`, `previous` |
+| `FormFill({ form, ports?, isDisabled? })`                                                         | The fields under their sections, the "Aynısını kullan" line, each change since the previous response beside its field                                                                                                             |
+| `FormFillDialog({ …options, title, onSave, onClose, isComplete?, ports?, sayError?, children? })` | The same in ui's `FormDialog`; `children(form)` stands under the fields (a reason for the changes)                                                                                                                                |
+| `FormAnswers({ fields, answers, ports?, isEmptyShown? })`                                         | One response, read only; out of normal is marked                                                                                                                                                                                  |
+| `AnswerComparison({ responses, titleOf?, ports?, label? })`                                       | Responses side by side on app-kit's `Comparison`, the latest first                                                                                                                                                                |
+| `DynamicFormTextsProvider`, `useDynamicFormTexts`                                                 | The words of every screen below (`DYNAMIC_FORM_TEXTS`'s `fill`, `view` and the others)                                                                                                                                            |
+
+- **Photo and signature are ports.** The program draws the control and keeps the file; the value is
+  the reference (`string[]`, `{ ref, signer, signedAt }`). Without a port the field says it cannot be
+  given on this screen, and a required one still stops the save.
+- **An unanswered yes/no stays unanswered**, never "Hayır".
+- **A table's keyboard**: Enter goes to the cell below and, on a last row that is not blank, adds one; Tab walks the
+  cells and the row's delete button. Blank rows are not saved. A refusal stands in its own cell.
+- **What is shown is what is saved**: `check` answers every field, null for one left empty, so the
+  quick entry of `forms.response.answer` adds nothing unseen; `start: "normal"` shows the normal
+  answers beforehand.
 
 ## Field types
 
@@ -442,14 +520,17 @@ random calls of the pure functions and 1,100 random scenarios of 200 service cal
 
 | File                | Raw      | Gzip     | Brotli   | Gzip budget |
 | ------------------- | -------- | -------- | -------- | ----------- |
-| `build/index.mjs`   | 52.37 kB | 13.92 kB | 12.30 kB | 15.00 kB    |
-| `build/sqlite.mjs`  | 72.19 kB | 16.60 kB | 14.31 kB | 19.00 kB    |
+| `build/index.mjs`   | 55.18 kB | 14.67 kB | 12.95 kB | 15.00 kB    |
+| `build/sqlite.mjs`  | 72.31 kB | 16.61 kB | 14.32 kB | 19.00 kB    |
+| `build/react.mjs`   | 39.41 kB | 10.87 kB | 9.63 kB  | 12.00 kB    |
 | `build/testing.mjs` | 2.95 kB  | 1.12 kB  | 0.99 kB  | 1.40 kB     |
+| `build/styles.css`  | 2.36 kB  | 0.73 kB  | 0.59 kB  | 0.90 kB     |
 
 | Entry       | ESM                 | CommonJS            | Types                                       |
 | ----------- | ------------------- | ------------------- | ------------------------------------------- |
 | `.`         | `build/index.mjs`   | `build/index.cjs`   | `build/index.d.mts`, `build/index.d.ts`     |
 | `./sqlite`  | `build/sqlite.mjs`  | `build/sqlite.cjs`  | `build/sqlite.d.mts`, `build/sqlite.d.ts`   |
+| `./react`   | `build/react.mjs`   | `build/react.cjs`   | `build/react.d.mts`, `build/react.d.ts`     |
 | `./testing` | `build/testing.mjs` | `build/testing.cjs` | `build/testing.d.mts`, `build/testing.d.ts` |
 
 ## TypeScript

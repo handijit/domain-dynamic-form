@@ -3,8 +3,8 @@
 # package, installs the tarball into an empty project with its peers, and loads every entry by
 # its published name as an ES module and as CommonJS, then runs real work through each: a field
 # check, a migrated file with a template published, a response filled, compared and completed,
-# and the test helpers. Run it after `npm run build`. Network access
-# is needed for the peers.
+# the test helpers, and a form and a response drawn on the server. Run it after `npm run build`.
+# Network access is needed for the peers.
 set -e
 
 ROOT="$(pwd)"
@@ -14,8 +14,11 @@ WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"; rm -f "$TARBALL"' EXIT
 cd "$WORK"
 npm init -y >/dev/null
-npm install --ignore-scripts --no-audit --no-fund --loglevel=error \
-  "$TARBALL" "@handijitcom/data@^2.6.0" "@handijitcom/date@^1.0.0" "@handijitcom/decimal@^1.0.0" "@handijitcom/engine-kit@^2.1.0" "@handijitcom/tr@^1.1.0"
+npx --prefix "$ROOT" handijit-smoke-install "$ROOT" --tarball "$TARBALL" @handijitcom/app-kit \
+  @handijitcom/data @handijitcom/date @handijitcom/decimal @handijitcom/engine-kit \
+  @handijitcom/tr @handijitcom/ui react react-dom react-bootstrap-icons
+
+test -f node_modules/@handijitcom/domain-dynamic-form/build/styles.css
 
 cat > esm.mjs <<'JS'
 import { DatabaseSync } from "node:sqlite";
@@ -83,9 +86,12 @@ JS
 
 cat > cjs.cjs <<'JS'
 const { DatabaseSync } = require("node:sqlite");
+const { createElement } = require("react");
+const { renderToStaticMarkup } = require("react-dom/server");
 const { createDataContext, migrateDataTables } = require("@handijitcom/data/sqlite");
 const { DynamicFormError, validateAnswers, checkFields } = require("@handijitcom/domain-dynamic-form");
 const { createDynamicFormService, migrateDynamicFormSchema, DYNAMIC_FORM_SCHEMA_VERSION } = require("@handijitcom/domain-dynamic-form/sqlite");
+const { FormAnswers, FormFill, useFormFill } = require("@handijitcom/domain-dynamic-form/react");
 const { sampleFields, templateInput } = require("@handijitcom/domain-dynamic-form/testing");
 
 const { fields } = checkFields(sampleFields());
@@ -100,7 +106,15 @@ const revision = forms.templates.publish(template.id, 1);
 const response = forms.responses.start({ templateId: template.id });
 if (response.revisionId !== revision.id || forms.templates.get(template.id).version !== 2)
   throw new Error("CJS: the sqlite and testing entries are broken");
-console.log("@handijitcom/domain-dynamic-form and its /sqlite, /testing entries: CJS OK");
+const Fill = () => createElement(FormFill, { form: useFormFill({ fields }) });
+const answers = { km: { fieldCode: "km", kind: "number", value: 1250000, normal: null, note: "" } };
+const km = checkFields([{ kind: "number", code: "km", label: "Kilometre", unit: "km" }]).fields;
+if (
+  !renderToStaticMarkup(createElement(Fill)).includes(fields[0].label) ||
+  !renderToStaticMarkup(createElement(FormAnswers, { fields: km, answers })).includes("125 km")
+)
+  throw new Error("CJS: the react entry is broken");
+console.log("@handijitcom/domain-dynamic-form and its /sqlite, /react, /testing entries: CJS OK");
 JS
 
 node esm.mjs

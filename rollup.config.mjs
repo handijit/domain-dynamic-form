@@ -1,14 +1,20 @@
+import { copyFileSync, mkdirSync } from "node:fs";
+
 import typescript from "@rollup/plugin-typescript";
 import { dts } from "rollup-plugin-dts";
 
 // One build per entry (section 21): no chunk is shared between entries. An entry that needs
 // another reaches it by the published name, so a program that loads several entries has one
 // `DynamicFormError` class and one `DYNAMIC_FORM_TEXTS`.
-const ENTRIES = ["index", "sqlite", "testing"];
+const ENTRIES = ["index", "sqlite", "react", "testing"];
 
 // The peers, Node's own modules and this package's entries are never bundled.
 const isExternal = (id) =>
   id.startsWith("node:") ||
+  /^react($|\/)/.test(id) ||
+  id === "react-bootstrap-icons" ||
+  id === "@handijitcom/ui" ||
+  id.startsWith("@handijitcom/app-kit/") ||
   id === "@handijitcom/data" ||
   id.startsWith("@handijitcom/data/") ||
   id === "@handijitcom/date" ||
@@ -23,19 +29,38 @@ const isExternal = (id) =>
 const ts = () =>
   typescript({ tsconfig: "./tsconfig.json", noEmitOnError: true });
 
+// The stylesheet ships as written; the consumer imports it after ui's and app-kit's.
+const copyStylesheet = () => ({
+  name: "copy-stylesheet",
+  writeBundle() {
+    mkdirSync("./build", { recursive: true });
+    copyFileSync("./lib/react/styles.css", "./build/styles.css");
+  },
+});
+
+// Rollup drops module-level directives, so the client boundary is written on the output files.
+const bannerOf = (entry) =>
+  entry === "react" ? { banner: '"use client";' } : {};
+
 const javascript = (entry) => ({
   input: `./lib/${entry}.ts`,
   external: isExternal,
   output: [
-    { file: `./build/${entry}.mjs`, format: "es", sourcemap: true },
+    {
+      file: `./build/${entry}.mjs`,
+      format: "es",
+      sourcemap: true,
+      ...bannerOf(entry),
+    },
     {
       file: `./build/${entry}.cjs`,
       format: "cjs",
       exports: "named",
       sourcemap: true,
+      ...bannerOf(entry),
     },
   ],
-  plugins: [ts()],
+  plugins: entry === "react" ? [ts(), copyStylesheet()] : [ts()],
 });
 
 // One bundled declaration per entry, written twice: TypeScript reads the format of a

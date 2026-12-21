@@ -37,6 +37,7 @@ import isAnswered from "./modules/is-answered";
 import isDynamicFormError from "./modules/is-dynamic-form-error";
 import mergeDynamicFormTexts from "./modules/merge-dynamic-form-texts";
 import normalAnswers from "./modules/normal-answers";
+import normalText from "./modules/normal-text";
 import normalValue from "./modules/normal-value";
 import prefillAnswers from "./modules/prefill-answers";
 import printAnswers from "./modules/print-answers";
@@ -123,6 +124,7 @@ export {
   LIMITS,
   mergeDynamicFormTexts,
   normalAnswers,
+  normalText,
   normalValue,
   NUMBER_SCALE,
   prefillAnswers,

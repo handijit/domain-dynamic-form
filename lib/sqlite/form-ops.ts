@@ -291,7 +291,12 @@ const formOps = (
             target: { type: targetType, id: target },
             ...(limit === undefined ? {} : { limit }),
           })
-          .map(({ id, filledAt, answers }) => ({ id, filledAt, answers })),
+          .map(({ id, filledAt, revision, answers }) => ({
+            id,
+            filledAt,
+            fields: revision.fields,
+            answers,
+          })),
     }),
     [channels.prefill]: operation({
       input: input<{
