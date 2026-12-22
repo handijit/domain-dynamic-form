@@ -12,6 +12,7 @@ import {
 import type {
   DynamicFormService,
   DynamicFormServiceOptions,
+  SubjectMover,
 } from "../../lib/sqlite";
 import { createEventLog } from "../../lib/testing";
 import type { EventLog } from "../../lib/testing";
@@ -53,7 +54,7 @@ const SIGNATURE: Signature = {
 type Forms = {
   db: DatabaseSync;
   data: DataContext;
-  forms: DynamicFormService;
+  forms: DynamicFormService & SubjectMover;
   log: EventLog;
 };
 

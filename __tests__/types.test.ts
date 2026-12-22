@@ -19,7 +19,7 @@ import type {
   TemplateInput,
   TemplateRow,
 } from "../lib/index";
-import type { DynamicFormService } from "../lib/sqlite";
+import type { DynamicFormService, SubjectMover } from "../lib/sqlite";
 import { createEventLog, templateInput } from "../lib/testing";
 import { openForms } from "./support/db";
 
@@ -92,7 +92,7 @@ describe("type surface", () => {
 
   test("should type the service parts", () => {
     const { forms } = openForms();
-    expectTypeOf(forms).toEqualTypeOf<DynamicFormService>();
+    expectTypeOf(forms).toEqualTypeOf<DynamicFormService & SubjectMover>();
     expectTypeOf(
       forms.templates.save(templateInput("A")).id
     ).toEqualTypeOf<TemplateId>();

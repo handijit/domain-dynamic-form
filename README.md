@@ -57,6 +57,7 @@ keeps the photos and signatures it refers to).
 - [Bundle size](#bundle-size)
 - [TypeScript](#typescript)
 - [FAQ and troubleshooting](#faq-and-troubleshooting)
+- [Merged cards](#merged-cards)
 - [Contributing](#contributing)
 - [Releasing](#releasing)
 - [License](#license)
@@ -549,6 +550,25 @@ one `DynamicFormError` class whichever entry threw.
   whether a publish would make a new one.
 - **"Bu form sürümü programın bu sürümünde okunamıyor."**: a newer program wrote a field type this
   one does not know; update the program.
+
+## Merged cards
+
+When two cards become one, `moveSubject(type, fromId, toId, reason?)` moves the responses the card
+owns or that observe it. Call it from domain-party's hooks, inside the merge's transaction; a merge
+refused later takes everything back.
+
+```ts
+const party = createPartyStore(data, {
+  onContactMerge: (from, to) => {
+    forms.moveSubject("party.contact", from, to);
+  },
+  onAccountMerge: (from, to) => {
+    forms.moveSubject("party.account", from, to);
+  },
+});
+```
+
+It answers `{ moved, merged }`; each moved row is journaled and keeps its version.
 
 ## Contributing
 

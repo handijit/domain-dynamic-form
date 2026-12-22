@@ -6,6 +6,8 @@ import { createResponses } from "./responses";
 import type { ResponsesPart } from "./responses";
 import { createTemplates } from "./templates";
 import type { TemplatesPart } from "./templates";
+import { createSubjectMover } from "./subject-move";
+import type { SubjectMover } from "./subject-move";
 
 /** The form engine's service face (`createDynamicFormService`). */
 type DynamicFormService = {
@@ -22,9 +24,10 @@ type DynamicFormService = {
 const createDynamicFormService = (
   context: DataContext,
   options: DynamicFormServiceOptions = {}
-): DynamicFormService => {
+): DynamicFormService & SubjectMover => {
   const internals = makeInternals(context, options);
   return Object.freeze({
+    ...createSubjectMover(context),
     templates: Object.freeze(createTemplates(internals)),
     responses: Object.freeze(createResponses(internals)),
   });

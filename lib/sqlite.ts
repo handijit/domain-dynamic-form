@@ -44,3 +44,4 @@ export type {
   ResponsesPart,
   TemplatesPart,
 };
+export type { SubjectMove, SubjectMover } from "./sqlite/subject-move";
