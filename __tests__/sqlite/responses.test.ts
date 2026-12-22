@@ -10,6 +10,7 @@ import {
   OTHER_VEHICLE,
   q,
   SIGNATURE,
+  together,
   USER,
   VEHICLE,
   WORK_ORDER,
@@ -154,9 +155,11 @@ describe("responses.save", () => {
         "SELECT id, version, deleted_at FROM dynamicform_answer WHERE field_code = 'tyres'"
       )
       .all();
-    expect(rows).toEqual([
-      { id: answerId(saved.id, "tyres"), version: 4, deleted_at: null },
-    ]);
+    expect(rows).toEqual(
+      together.isOn
+        ? []
+        : [{ id: answerId(saved.id, "tyres"), version: 4, deleted_at: null }]
+    );
     // A note alone on an answered field.
     const noted = forms.responses.save(
       revision.id,
@@ -665,41 +668,45 @@ describe("responses.previous, compare and history", () => {
     expect(forms.responses.previous(a.id)).toBeNull();
   });
 
-  test("reads past an answer row this version cannot read", () => {
-    const { forms, revision, template, db } = published();
-    const saved = forms.responses.save(
-      revision.id,
-      {
-        photos: ["a"],
-        fuel: 2,
-        brake_noise: true,
-        odometer: q(10_000),
-        complaint: "x",
-      },
-      { target: VEHICLE }
-    );
-    db.prepare(
-      "UPDATE dynamicform_answer SET value_json = NULL WHERE field_code = 'photos'"
-    ).run();
-    db.prepare(
-      "UPDATE dynamicform_answer SET value_int = NULL WHERE field_code = 'fuel'"
-    ).run();
-    db.prepare(
-      "UPDATE dynamicform_answer SET value_bool = NULL WHERE field_code = 'brake_noise'"
-    ).run();
-    db.prepare(
-      "UPDATE dynamicform_answer SET value_number = NULL WHERE field_code = 'odometer'"
-    ).run();
-    db.prepare(
-      "UPDATE dynamicform_answer SET value_text = NULL WHERE field_code = 'complaint'"
-    ).run();
-    expect(Object.keys(forms.responses.get(saved.id)!.answers)).toEqual([]);
-    expect(
-      forms.responses.history({
-        templateId: template.id,
-        target: VEHICLE,
-        fieldCode: "fuel",
-      })
-    ).toEqual([]);
-  });
+  // Its rows are written by hand.
+  test.skipIf(together.isOn)(
+    "reads past an answer row this version cannot read",
+    () => {
+      const { forms, revision, template, db } = published();
+      const saved = forms.responses.save(
+        revision.id,
+        {
+          photos: ["a"],
+          fuel: 2,
+          brake_noise: true,
+          odometer: q(10_000),
+          complaint: "x",
+        },
+        { target: VEHICLE }
+      );
+      db.prepare(
+        "UPDATE dynamicform_answer SET value_json = NULL WHERE field_code = 'photos'"
+      ).run();
+      db.prepare(
+        "UPDATE dynamicform_answer SET value_int = NULL WHERE field_code = 'fuel'"
+      ).run();
+      db.prepare(
+        "UPDATE dynamicform_answer SET value_bool = NULL WHERE field_code = 'brake_noise'"
+      ).run();
+      db.prepare(
+        "UPDATE dynamicform_answer SET value_number = NULL WHERE field_code = 'odometer'"
+      ).run();
+      db.prepare(
+        "UPDATE dynamicform_answer SET value_text = NULL WHERE field_code = 'complaint'"
+      ).run();
+      expect(Object.keys(forms.responses.get(saved.id)!.answers)).toEqual([]);
+      expect(
+        forms.responses.history({
+          templateId: template.id,
+          target: VEHICLE,
+          fieldCode: "fuel",
+        })
+      ).toEqual([]);
+    }
+  );
 });

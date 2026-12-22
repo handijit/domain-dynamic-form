@@ -61,9 +61,10 @@ const response = defineTable({
     filled_by: { type: "id", nullable: true },
     completed_at: { type: "instant", nullable: true },
     parts_changes: { type: "integer" },
+    answers: { type: "json", nullable: true },
   },
   description:
-    "One filling of a revision, about a record it belongs to (owner) and a record it observes (target).",
+    "One filling of a revision, about a record it belongs to (owner) and a record it observes (target); its answers stand in `answers` when the program keeps them together, else in `dynamicform_answer`.",
 });
 
 const answer = defineTable({

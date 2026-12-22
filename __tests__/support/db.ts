@@ -51,6 +51,9 @@ const SIGNATURE: Signature = {
   signedAt: "2026-11-13T08:30:00.000Z",
 };
 
+/** Whether `openForms` keeps answers in the response's own row; `together.test.ts` turns it on. */
+const together = { isOn: false };
+
 type Forms = {
   db: DatabaseSync;
   data: DataContext;
@@ -74,6 +77,7 @@ const openForms = (
   const data = createDataContext(db, { ...context, now: () => (time += 1) });
   const log = createEventLog();
   const forms = createDynamicFormService(data, {
+    answersTogether: together.isOn,
     ...options,
     onEvent: log.onEvent,
   });
@@ -87,6 +91,7 @@ export {
   OTHER_VEHICLE,
   q,
   SIGNATURE,
+  together,
   USER,
   VEHICLE,
   WORK_ORDER,

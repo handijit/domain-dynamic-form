@@ -2,7 +2,13 @@ import { canonicalJson, idTime, uuidV7From } from "@handijitcom/data";
 import type { Row } from "@handijitcom/data";
 import { sha256Hex } from "@handijitcom/data/sqlite";
 
-import type { AnswerValue, FieldKind } from "@handijitcom/domain-dynamic-form";
+import { answerNormal } from "@handijitcom/domain-dynamic-form";
+import type {
+  Answer,
+  AnswerValue,
+  Field,
+  FieldKind,
+} from "@handijitcom/domain-dynamic-form";
 
 import { parseJson } from "./context";
 
@@ -77,4 +83,45 @@ const storedValue = (row: Row): AnswerValue | undefined => {
   }
 };
 
-export { answerId, columnsOf, storedValue };
+/** An answer in the response's own row: `[value]`, or `[value, note]`. */
+type PackedAnswer = readonly [value: AnswerValue, note?: string];
+
+/** The answers of a response as its `answers` column keeps them. */
+const packAnswers = (answers: Readonly<Record<string, Answer>>): string =>
+  canonicalJson(
+    Object.fromEntries(
+      Object.values(answers).map(({ fieldCode, value, note }) => [
+        fieldCode,
+        note === "" ? [value] : [value, note],
+      ])
+    )
+  );
+
+/**
+ * The `answers` column read back. The kind and the normal mark are the field's: a response stays
+ * bound to its revision, and a revision never changes.
+ */
+const unpackAnswers = (
+  json: unknown,
+  fields: readonly Field[]
+): Record<string, Answer> => {
+  const packed = new Map(
+    Object.entries(parseJson(json) as Record<string, PackedAnswer>)
+  );
+  const answers: Record<string, Answer> = {};
+  for (const field of fields) {
+    const kept = packed.get(field.code);
+    if (kept === undefined) continue;
+    const [value, note = ""] = kept;
+    answers[field.code] = {
+      fieldCode: field.code,
+      kind: field.kind,
+      value,
+      normal: answerNormal(field, value),
+      note,
+    };
+  }
+  return answers;
+};
+
+export { answerId, columnsOf, packAnswers, storedValue, unpackAnswers };

@@ -135,6 +135,11 @@ ALTER TABLE dynamicform_answer_v2 RENAME TO dynamicform_answer;
 CREATE UNIQUE INDEX dynamicform_answer_field_idx ON dynamicform_answer (response_id, field_code) WHERE deleted_at IS NULL;
 `;
 
+/** The third step: a response may keep its answers in its own row (`answersTogether`). */
+const ANSWERS_TOGETHER_SQL = `
+ALTER TABLE dynamicform_response ADD COLUMN answers TEXT CHECK (answers IS NULL OR json_valid(answers));
+`;
+
 /**
  * Every step, in order: step `n` takes the tables from version `n - 1` to `n`. A step a file may
  * have run never changes: a new one follows it.
@@ -142,6 +147,7 @@ CREATE UNIQUE INDEX dynamicform_answer_field_idx ON dynamicform_answer (response
 const DYNAMIC_FORM_SCHEMA_STEPS: readonly ModuleStep[] = [
   DYNAMIC_FORM_SCHEMA_SQL,
   TABLE_ANSWER_SQL,
+  ANSWERS_TOGETHER_SQL,
 ];
 
 /** The version this package's service expects. */

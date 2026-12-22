@@ -27,19 +27,19 @@ const fresh = (): DatabaseSync => {
 };
 
 describe("the module's tables", () => {
-  test("are two schema steps, the first unchanged, migrated once and recorded", () => {
+  test("are three schema steps, the first unchanged, migrated once and recorded", () => {
     const db = fresh();
-    expect(DYNAMIC_FORM_SCHEMA_STEPS).toHaveLength(2);
+    expect(DYNAMIC_FORM_SCHEMA_STEPS).toHaveLength(3);
     expect(DYNAMIC_FORM_SCHEMA_STEPS[0]).toBe(DYNAMIC_FORM_SCHEMA_SQL);
     // The step files already ran: a changed letter would leave them unlike a new file.
     expect(
       createHash("sha256").update(DYNAMIC_FORM_SCHEMA_SQL).digest("hex")
     ).toBe("7aaab11b6bc770bef4e543574ebd1431286ff2ba96302b6145105e5040da95db");
-    expect(DYNAMIC_FORM_SCHEMA_VERSION).toBe(2);
+    expect(DYNAMIC_FORM_SCHEMA_VERSION).toBe(3);
     expect(dynamicFormSchemaVersion(db)).toBe(0);
-    expect(migrateDynamicFormSchema(db)).toEqual({ from: 0, to: 2 });
-    expect(migrateDynamicFormSchema(db)).toEqual({ from: 2, to: 2 });
-    expect(dynamicFormSchemaVersion(db)).toBe(2);
+    expect(migrateDynamicFormSchema(db)).toEqual({ from: 0, to: 3 });
+    expect(migrateDynamicFormSchema(db)).toEqual({ from: 3, to: 3 });
+    expect(dynamicFormSchemaVersion(db)).toBe(3);
   });
 
   test("migrate inside the caller's transaction", () => {
@@ -54,7 +54,7 @@ describe("the module's tables", () => {
     };
     expect(migrateDynamicFormSchema(db, { transaction })).toEqual({
       from: 0,
-      to: 2,
+      to: 3,
     });
     expect(used).toBe(1);
   });
@@ -150,14 +150,18 @@ describe("a file made by 1.0 or 1.1", () => {
     );
     const indexes = objects(db);
 
-    expect(migrateDynamicFormSchema(db)).toEqual({ from: 1, to: 2 });
+    expect(migrateDynamicFormSchema(db)).toEqual({ from: 1, to: 3 });
 
     expect(answers(db)).toEqual(before);
     expect(
       ["template", "revision", "response"].map((name) =>
         db.prepare(`SELECT * FROM dynamicform_${name} ORDER BY id`).all()
       )
-    ).toEqual(others);
+    ).toEqual([
+      ...others.slice(0, 2),
+      // Answers written before stay in their rows: the column is empty.
+      others[2]?.map((row) => ({ ...row, answers: null })),
+    ]);
     expect(objects(db)).toEqual(indexes);
     expect(db.prepare("PRAGMA foreign_key_check").all()).toEqual([]);
     expect(db.prepare("PRAGMA integrity_check").get()).toEqual({

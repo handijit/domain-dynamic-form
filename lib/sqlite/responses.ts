@@ -40,7 +40,13 @@ import type {
   Validation,
 } from "@handijitcom/domain-dynamic-form";
 
-import { answerId, columnsOf, storedValue } from "./answers";
+import {
+  answerId,
+  columnsOf,
+  packAnswers,
+  storedValue,
+  unpackAnswers,
+} from "./answers";
 import { isRecordRef, refOf } from "./context";
 import type { Internals } from "./context";
 
@@ -185,15 +191,23 @@ const createResponses = (x: Internals): ResponsesPart => {
     return x.readRevision(row);
   };
 
+  /** Whether a response keeps its answers in its own row; it stays as it was first written. */
+  const isTogether = (row: Row | null): boolean =>
+    row === null ? x.answersTogether : typeof row.answers === "string";
+
   /** The live answers of a response, by field code. */
-  const readAnswers = (responseId: string): Record<string, Answer> => {
+  const readAnswers = (
+    row: Row,
+    fields: readonly Field[]
+  ): Record<string, Answer> => {
+    if (isTogether(row)) return unpackAnswers(row.answers, fields);
     const answers: Record<string, Answer> = {};
     const rows = x.stores.answer.list({
       where: "response_id = ?",
-      params: [responseId],
+      params: [row.id as string],
     });
-    for (const row of rows) {
-      const answer = readOne(row);
+    for (const each of rows) {
+      const answer = readOne(each);
       if (answer !== undefined) answers[answer.fieldCode] = answer;
     }
     return answers;
@@ -207,7 +221,7 @@ const createResponses = (x: Internals): ResponsesPart => {
 
   const detailOf = (row: ResponseListRow): ResponseDetail => {
     const revision = revisionOf(row.revision_id);
-    const answers = readAnswers(row.id as string);
+    const answers = readAnswers(row, revision.fields);
     return {
       ...toRow(row),
       revision,
@@ -408,7 +422,8 @@ const createResponses = (x: Internals): ResponsesPart => {
       }
       // What each field will hold: the answers named, their notes, and with quick entry the
       // normal ones. A note belongs to an answer: clearing the answer clears it as well.
-      const stored = before === null ? {} : readAnswers(before.id as string);
+      const stored =
+        before === null ? {} : readAnswers(before, revision.fields);
       const plan: { field: Field; value: AnswerValue | null; note: string }[] =
         [];
       for (const field of revision.fields) {
@@ -436,8 +451,21 @@ const createResponses = (x: Internals): ResponsesPart => {
       }
       x.refuseAll(issues, t.saveFailed);
 
-      // The response row.
+      // The response row, with its answers where it keeps them itself.
+      const together = isTogether(before);
+      const next = new Map(Object.entries(stored));
+      for (const { field, value, note } of plan)
+        if (value === null) next.delete(field.code);
+        else
+          next.set(field.code, {
+            fieldCode: field.code,
+            kind: field.kind,
+            value,
+            normal: answerNormal(field, value),
+            note,
+          });
       const values = {
+        ...(together ? { answers: packAnswers(Object.fromEntries(next)) } : {}),
         owner_type: owner?.type ?? null,
         owner_id: owner?.id ?? null,
         target_type: target?.type ?? null,
@@ -464,7 +492,8 @@ const createResponses = (x: Internals): ResponsesPart => {
           previous === null || value === null
             ? previous !== value
             : !sameValue(previous, value);
-        if (writeAnswer(responseId, field, value, note)) written = true;
+        if (!together && writeAnswer(responseId, field, value, note))
+          written = true;
         if (moved)
           answered.push({
             code: field.code,
@@ -536,12 +565,10 @@ const createResponses = (x: Internals): ResponsesPart => {
       .map(toRow);
   };
 
-  const validationOf = (row: ResponseListRow): Validation =>
-    validateAnswers(
-      revisionOf(row.revision_id).fields,
-      readAnswers(row.id as string),
-      x.texts
-    );
+  const validationOf = (row: ResponseListRow): Validation => {
+    const { fields } = revisionOf(row.revision_id);
+    return validateAnswers(fields, readAnswers(row, fields), x.texts);
+  };
 
   const validate = (id: ResponseId): Validation => validationOf(live(id));
 
@@ -640,12 +667,23 @@ const createResponses = (x: Internals): ResponsesPart => {
     };
   };
 
+  /** One answer of a response, without reading the others' rows. */
+  const answerOf = (row: Row, code: string): Answer | undefined => {
+    if (isTogether(row))
+      return own(
+        unpackAnswers(row.answers, revisionOf(row.revision_id).fields),
+        code
+      );
+    const stored = x.stores.answer.get(answerId(row.id as string, code));
+    return stored === undefined ? undefined : readOne(stored);
+  };
+
   const history = (input: HistoryInput): HistoryPoint[] => {
     const limit = limitOf(input.limit, LIMITS.historyDefault, LIMITS.list);
     if (!isRecordRef(input.target))
       x.fail("INVALID", t.targetInvalid, "target");
     const rows = x.all<ResponseListRow>(
-      `SELECT r.id, r.filled_at, v.revision_no AS revision_no
+      `SELECT r.id, r.filled_at, r.revision_id, r.answers, v.revision_no AS revision_no
          FROM dynamicform_response r JOIN dynamicform_revision v ON v.id = r.revision_id
         WHERE r.deleted_at IS NULL AND r.template_id = ? AND r.target_type = ? AND r.target_id = ?
         ORDER BY ${LATEST_FILLED}`,
@@ -656,10 +694,7 @@ const createResponses = (x: Internals): ResponsesPart => {
     const points: HistoryPoint[] = [];
     for (const row of rows) {
       if (points.length === limit) break;
-      const stored = x.stores.answer.get(
-        answerId(row.id as string, input.fieldCode)
-      );
-      const answer = stored === undefined ? undefined : readOne(stored);
+      const answer = answerOf(row, input.fieldCode);
       if (answer === undefined) continue;
       points.push({
         responseId: row.id as ResponseId,

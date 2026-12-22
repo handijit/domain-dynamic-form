@@ -6,6 +6,15 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-22
+
+### Added
+
+- `createDynamicFormService({ answersTogether: true })`: a response's answers in one column of its own row,
+  not a row and two index entries each, for a program whose file holds long forms by the thousand. Off by
+  default; answers already written stay in their rows and are read as before.
+- Schema version 3: `dynamicform_response.answers` (empty unless the option is on).
+
 ## [1.5.2] - 2026-12-22
 
 ### Changed

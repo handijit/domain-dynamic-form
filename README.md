@@ -257,7 +257,7 @@ answer be a table's and carries every row of an earlier file over as it is.
 | ---------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | `dynamicform_template` | main      | Code (`code_key`), name (`name_sort`), kind, target type, owner and target kind, status, the draft field list (JSON), `parts_changes`; `search` |
 | `dynamicform_revision` | ledger    | A published revision: the template's code, name and field list as published, `revision_no`, `effective_from`                                    |
-| `dynamicform_response` | main      | One filling of a revision: owner and target (polymorphic), filled at and by, completed at, `parts_changes`                                      |
+| `dynamicform_response` | main      | One filling of a revision: owner and target (polymorphic), filled at and by, completed at, `parts_changes`, `answers`                           |
 | `dynamicform_answer`   | main      | An answer to one field: its value by type, `normal`, `note`; id derived from (response, field code)                                             |
 | `dynamicform_schema`   | auxiliary | The version of the module's tables                                                                                                              |
 
@@ -268,7 +268,13 @@ signature and a table `value_json`. A response's owner and target are `<package>
 
 ## API reference
 
-### Service: `createDynamicFormService(context, { onEvent?, texts?, timeZone? })`
+### Service: `createDynamicFormService(context, { onEvent?, texts?, timeZone?, answersTogether? })`
+
+`answersTogether` (default false) keeps a new response's answers in the `answers` column of its own row,
+`{"<code>": [value, note?]}`, instead of a `dynamicform_answer` row each; the kind and the normal mark
+come from the revision. The service reads both, and a response goes on where it was first written. SQL of a
+program's own over `dynamicform_answer` finds nothing of such a response: turn it on only in a program that reads
+answers through the service.
 
 `timeZone` (default `Europe/Istanbul`) says what "today" is for a revision's effective day.
 

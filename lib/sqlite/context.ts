@@ -40,6 +40,13 @@ type DynamicFormServiceOptions = {
   onEvent?: (event: DynamicFormEvent) => void;
   /** The program's words over `DYNAMIC_FORM_TEXTS`. */
   texts?: DynamicFormTextOverrides;
+  /**
+   * Keeps a new response's answers in one JSON column of its own row instead of a row each (1.6.0): a
+   * long form takes about a third of the room. The service reads and writes both; SQL of a program's own
+   * that reads `dynamicform_answer` finds nothing of such a response. Default false. A response
+   * written before keeps its rows.
+   */
+  answersTogether?: boolean;
   /** The company's time zone, for "today" (a revision in force); default `Europe/Istanbul`. */
   timeZone?: string;
 };
@@ -61,6 +68,7 @@ type Internals = {
   readonly data: DataContext;
   readonly db: SqlConnection;
   readonly texts: DynamicFormTexts;
+  readonly answersTogether: boolean;
   readonly stores: {
     readonly template: Store;
     readonly revision: Store;
@@ -145,6 +153,7 @@ const makeInternals = (
     data,
     db,
     texts,
+    answersTogether: options.answersTogether === true,
     stores: {
       template: createStore(data, DYNAMIC_FORM_TABLES.template),
       revision: createStore(data, DYNAMIC_FORM_TABLES.revision),
