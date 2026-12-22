@@ -76,6 +76,7 @@ const FormFieldsEditor = ({
     isDisabled = false
   ): ReactElement => (
     <WriteButton
+      type="button"
       variant={UIVariant.SECONDARY}
       size={UISize.XSMALL}
       disabled={isDisabled || isSaving}
@@ -93,6 +94,7 @@ const FormFieldsEditor = ({
       <TableCard
         toolbar={
           <WriteButton
+            type="button"
             variant={UIVariant.SECONDARY}
             onClick={() => setOpen({ kind: "edit", field: null })}
           >

@@ -1,6 +1,6 @@
 {
   "name": "@handijitcom/domain-dynamic-form",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "description": "The form engine of Han Dijit desktop programs on the data contract: templates with unchangeable revisions in force from a day, nine field types with tables of rows, responses bound to their revision, required-field checks, previous values and prefilling, printout data, the template record and operations of an engine, quick entry of normal answers, a rule hook event per answer; SQLite tables and service; React screens to fill, read and compare a form.",
   "author": "Ahmet ilhan <ahmetilhan.dev@gmail.com>",
   "license": "MIT",
@@ -142,7 +142,7 @@
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
     "@handijitcom/app-kit": "^7.11.0",
-    "@handijitcom/config": "^1.5.0",
+    "@handijitcom/config": "^1.6.0",
     "@handijitcom/data": "^2.12.0",
     "@handijitcom/date": "^1.0.0",
     "@handijitcom/decimal": "^1.0.0",
