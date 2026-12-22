@@ -68,7 +68,7 @@ keeps the photos and signatures it refers to).
 | --------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `@handijitcom/domain-dynamic-form`            | anywhere (main, data process, renderer) | `@handijitcom/data` ^2.6.0, `@handijitcom/decimal` ^1.0.0, `@handijitcom/engine-kit` ^2.1.0                                                       |
 | `@handijitcom/domain-dynamic-form/sqlite`     | the process that owns the database      | the above, `@handijitcom/date` ^1.0.0, `@handijitcom/tr` ^1.1.0; a data context (`createDataContext`) over the program's `node:sqlite` connection |
-| `@handijitcom/domain-dynamic-form/react`      | a renderer                              | the pure entry's, `@handijitcom/ui` ^4.14.0, `@handijitcom/app-kit` ^7.1.0, `react` ^19, `react-bootstrap-icons` ≥ 1.11                           |
+| `@handijitcom/domain-dynamic-form/react`      | a renderer                              | the pure entry's, `@handijitcom/ui` ^4.14.0, `@handijitcom/app-kit` ^7.1.0 or ^8, `react` ^19, `react-bootstrap-icons` ≥ 1.11                     |
 | `@handijitcom/domain-dynamic-form/styles.css` | a renderer                              | after `@handijitcom/ui/styles.css` and `@handijitcom/app-kit/styles.css`                                                                          |
 | `@handijitcom/domain-dynamic-form/testing`    | a test runner                           | the above                                                                                                                                         |
 
