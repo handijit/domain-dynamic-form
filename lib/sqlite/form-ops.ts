@@ -154,7 +154,7 @@ const formOps = (
       },
     }),
     // With an id, the field editor's write; without one, a new template with its fields (a
-    // sector's install: the record alone cannot make one, a template has at least one field).
+    // sector's install), or without any yet.
     [channels.saveFields]: operation({
       input: input<{
         id?: TemplateId;

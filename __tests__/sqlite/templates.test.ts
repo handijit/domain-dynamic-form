@@ -48,6 +48,27 @@ describe("templates.save", () => {
     ).toEqual({ code_key: "KABUL", search: "kabul arac kabul formu" });
   });
 
+  test("opens one without a field yet, and publishes it once it has one", () => {
+    const { forms } = openForms();
+    const empty = forms.templates.save({ ...templateInput("A"), fields: [] });
+    expect(empty).toMatchObject({ fields: [], unpublished: true });
+    expect(forms.templates.get(empty.id)).toEqual(empty);
+    expect(
+      refusal(() => forms.templates.publish(empty.id, empty.version))
+    ).toMatchObject({
+      code: "INVALID",
+      fields: [{ field: "fields", message: T.fieldsRequired }],
+    });
+    const filled = forms.templates.save({
+      ...templateInput("A"),
+      id: empty.id,
+      version: empty.version,
+    });
+    expect(forms.templates.publish(filled.id, filled.version).revisionNo).toBe(
+      1
+    );
+  });
+
   test("changes a template under its version", () => {
     const { forms, log } = openForms();
     const saved = forms.templates.save(templateInput("A"));
@@ -313,7 +334,7 @@ describe("templates.publish", () => {
     db.prepare("UPDATE dynamicform_revision SET fields = ?").run(
       '[{"kind":"barcode","code":"x","label":"X"}]'
     );
-    db.prepare("UPDATE dynamicform_template SET fields = ?").run("[]");
+    db.prepare("UPDATE dynamicform_template SET fields = ?").run("[1]");
     expect(refusal(() => forms.templates.revision(revision.id))).toMatchObject({
       code: "CONFLICT",
       message: T.unreadable,

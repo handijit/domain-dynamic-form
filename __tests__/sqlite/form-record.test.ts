@@ -127,7 +127,7 @@ describe("the service engine's forms module on the bridge", () => {
   test("lists, changes, publishes and fills a template; the previous answers stand beside", () => {
     const world = engine();
     const { call, rowOf, valueOf } = world;
-    expect(call("forms.template:save", { code: "BOS", name: "Boş" }).code).toBe(
+    expect(call("forms.template:save", { name: "Kodsuz" }).code).toBe(
       "INVALID"
     );
     const id = install(world);
@@ -419,6 +419,20 @@ describe("formTemplateService", () => {
       name: "Kabul",
       ownerKind: "bakim",
       targetKind: "vehicle",
+    });
+  });
+
+  test("the record opens a template whose fields come later", () => {
+    const { rowOf, call } = engine();
+    const { row } = call("forms.template:save", { code: "BOS", name: "Boş" });
+    const { id, version } = row as { id: string; version: number };
+    expect(rowOf("forms.template:get", id)).toMatchObject({
+      name: "Boş",
+      revision_no: null,
+    });
+    expect(call("forms.template.publish", { id, version })).toMatchObject({
+      code: "INVALID",
+      fields: [{ field: "fields" }],
     });
   });
 

@@ -118,7 +118,9 @@ const parseJson = (text: unknown): unknown =>
 
 /** A stored field list read back; null when this version cannot read it (a newer field type). */
 const readFields = (json: string, texts: DynamicFormTexts): Field[] | null => {
-  const { fields, issues } = checkFields(parseJson(json), texts);
+  const { fields, issues } = checkFields(parseJson(json), texts, {
+    isDraft: true,
+  });
   return issues.length === 0 ? fields : null;
 };
 

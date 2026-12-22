@@ -109,3 +109,9 @@
   font-size: var(--hd-type-small-size);
   line-height: var(--hd-type-small-line-height);
 }
+
+.hd-form-fields__actions {
+  display: flex;
+  gap: var(--hd-space-2);
+  justify-content: flex-end;
+}

@@ -22,6 +22,7 @@ import checkAnswer from "./modules/check-answer";
 import type { AnswerCheck } from "./modules/check-answer";
 import checkFields from "./modules/check-fields";
 import compareAnswers from "./modules/compare-answers";
+import fieldCode from "./modules/field-code";
 import fillText from "./modules/fill-text";
 import { formChannels, formOperations } from "./modules/form-channels";
 import type { FormAction } from "./modules/form-channels";
@@ -113,6 +114,7 @@ export {
   DYNAMIC_FORM_TEXTS,
   DynamicFormError,
   FIELD_KINDS,
+  fieldCode,
   fillText,
   formatNumber,
   formChannels,

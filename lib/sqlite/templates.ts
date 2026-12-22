@@ -35,10 +35,10 @@ import type { Internals, RevisionRow } from "./context";
 
 /** The templates part of the service. */
 type TemplatesPart = {
-  /** Saves a template and its draft fields; answers the template as it now is. */
+  /** Saves a template and its draft fields, none of them needed yet; answers the template as it now is. */
   readonly save: (input: TemplateInput) => TemplateDetail;
   /**
-   * Makes the draft a new revision (`revision_no` one past the latest) and answers it; when the
+   * Makes the draft, which has a field by now, a new revision (`revision_no` one past the latest) and answers it; when the
    * draft is the latest revision already, answers that one and writes nothing. `version` is the
    * template's, as the user saw it, and a publish moves it; `effectiveFrom` the day the revision
    * is in force from (default today).
@@ -244,7 +244,7 @@ const createTemplates = (x: Internals): TemplatesPart => {
     );
     const status = input.status ?? "active";
     if (!TEMPLATE_STATUSES.includes(status)) issue("status", t.statusInvalid);
-    const checked = checkFields(input.fields, x.texts);
+    const checked = checkFields(input.fields, x.texts, { isDraft: true });
     issues.push(...checked.issues);
     return {
       issues,
@@ -305,6 +305,8 @@ const createTemplates = (x: Internals): TemplatesPart => {
       const effectiveFrom = options.effectiveFrom ?? x.today();
       if (!isCalendarDate(effectiveFrom))
         x.fail("INVALID", t.effectiveFromInvalid, "effectiveFrom");
+      if (readFields(row.fields as string, x.texts)?.length === 0)
+        x.fail("INVALID", t.fieldsRequired, "fields");
       const latest = latestRow(id);
       if (
         latest !== undefined &&

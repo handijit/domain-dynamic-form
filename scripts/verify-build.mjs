@@ -28,6 +28,7 @@ const ALLOWED = {
   react: [
     "@handijitcom/data",
     "@handijitcom/domain-dynamic-form",
+    "@handijitcom/app-kit",
     "@handijitcom/app-kit/react",
     "@handijitcom/ui",
     "react",

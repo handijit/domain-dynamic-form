@@ -6,6 +6,19 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-22
+
+### Added
+
+- `/react`: `FormFieldsEditor` (a template's fields added, changed, ordered and taken off) and its
+  `FormFieldDialog`; `fieldCode` makes a field's code of its label. The words are `DYNAMIC_FORM_TEXTS.editor`.
+
+### Changed
+
+- A template may be saved without a field yet, by `templates.save`, the template record and
+  `forms.template.fields.save`; its publish asks for one (`INVALID` on `fields`).
+- The react entry needs `@handijitcom/app-kit` 7.3.
+
 ## [1.4.0] - 2026-12-22
 
 ### Added

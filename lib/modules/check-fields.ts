@@ -339,14 +339,15 @@ function readList(
  * issue under `fields.<index>.<part>` (a table's under `fields.<index>.columns.<index>.<part>`;
  * codes unique, labels given, each type's parts sound). The
  * fields are sound only when `issues` is empty. It takes anything, as a list sent across the
- * data process's bridge may be anything.
+ * data process's bridge may be anything. A draft (`isDraft`) may still be empty.
  */
 const checkFields = (
   input: unknown,
-  texts: DynamicFormTexts = DYNAMIC_FORM_TEXTS
+  texts: DynamicFormTexts = DYNAMIC_FORM_TEXTS,
+  { isDraft = false }: { readonly isDraft?: boolean } = {}
 ): { fields: Field[]; issues: FieldIssue[] } => {
   const issues: FieldIssue[] = [];
-  if (!Array.isArray(input) || input.length === 0) {
+  if (!Array.isArray(input) || (input.length === 0 && !isDraft)) {
     issues.push({ field: "fields", message: texts.templates.fieldsRequired });
     return { fields: [], issues };
   }

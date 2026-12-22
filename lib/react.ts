@@ -5,6 +5,8 @@ export { AnswerComparison } from "./react/answer-comparison";
 export { FormAnswers } from "./react/form-answers";
 export { FormFill } from "./react/form-fill";
 export { FormFillDialog } from "./react/form-fill-dialog";
+export { FormFieldDialog } from "./react/form-field-dialog";
+export { FormFieldsEditor } from "./react/form-fields-editor";
 export {
   DynamicFormTextsProvider,
   useDynamicFormTexts,
@@ -16,6 +18,8 @@ export type { AnswerPorts } from "./react/answer-value";
 export type { FormAnswersProps } from "./react/form-answers";
 export type { FillPorts, FillSlot, FormFillProps } from "./react/form-fill";
 export type { FormFillDialogProps } from "./react/form-fill-dialog";
+export type { FormFieldDialogProps } from "./react/form-field-dialog";
+export type { FormFieldsEditorProps } from "./react/form-fields-editor";
 export type { DynamicFormTextsProviderProps } from "./react/texts-context";
 export type {
   FilledValues,

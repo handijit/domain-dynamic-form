@@ -14,6 +14,7 @@ const isExternal = (id) =>
   /^react($|\/)/.test(id) ||
   id === "react-bootstrap-icons" ||
   id === "@handijitcom/ui" ||
+  id === "@handijitcom/app-kit" ||
   id.startsWith("@handijitcom/app-kit/") ||
   id === "@handijitcom/data" ||
   id.startsWith("@handijitcom/data/") ||

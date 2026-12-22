@@ -24,6 +24,7 @@ const PURE_EXPORTS = [
   "checkFields",
   "compareAnswers",
   "fillText",
+  "fieldCode",
   "formChannels",
   "formOperations",
   "formTemplateRecord",
@@ -62,6 +63,8 @@ const REACT_EXPORTS = [
   "FormAnswers",
   "FormFill",
   "FormFillDialog",
+  "FormFieldDialog",
+  "FormFieldsEditor",
   "useDynamicFormTexts",
   "useFormFill",
 ] as const;
