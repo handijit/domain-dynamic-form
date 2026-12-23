@@ -322,7 +322,7 @@ of it is then needed) and `completed: true`. The flow's subject is the responses
 the fields, the description, the status and the target type as they are. `kinds` serves only those
 kinds (an engine with a record per kind).
 
-`formOps(world, forms, { targetType, module?, channel?, maxFields?, texts? })` answers, over
+`formOps(world, forms, { targetType, module?, channel?, maxFields?, now?, texts? })` answers, over
 engine-kit's `operationTable` (`forms` is the prefix, `channel` changes it):
 
 | Channel                      | Input → value                                                                                                              |

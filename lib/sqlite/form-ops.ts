@@ -41,6 +41,11 @@ type FormOpsOptions = {
    * dialog); default the package's own limit.
    */
   readonly maxFields?: Readonly<Record<string, number>>;
+  /**
+   * The moment a response is started at (its `filledAt`): the engine's company clock, which a
+   * sample load moves to the past's own days. Default the file's clock.
+   */
+  readonly now?: () => string;
   readonly texts?: DynamicFormTextOverrides;
 };
 
@@ -72,6 +77,7 @@ const formOps = (
     module = "forms",
     channel = "forms",
     maxFields = {},
+    now,
     texts,
   }: FormOpsOptions
 ): OperationTable => {
@@ -257,6 +263,7 @@ const formOps = (
           owner,
           ...(target === undefined ? {} : { target }),
           ...(prefillFrom === undefined ? {} : { prefillFrom }),
+          ...(now === undefined ? {} : { filledAt: now() }),
         }).id,
     }),
     // Only what is out of normal is given; every other field takes its one normal answer.

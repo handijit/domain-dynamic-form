@@ -6,6 +6,13 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-23
+
+### Added
+
+- `formOps({ now })`: the moment a response is started at, an engine's company clock. A sample load that
+  writes last month's forms gives them last month's days. Without it the file's clock, as before.
+
 ## [1.6.0] - 2026-12-22
 
 ### Added

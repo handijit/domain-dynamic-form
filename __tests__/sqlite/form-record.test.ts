@@ -670,6 +670,26 @@ describe("formOps", () => {
     ]);
   });
 
+  test("starts a response at the engine's own moment when it has one", () => {
+    const past = "2026-10-01T08:30:00.000Z";
+    const { forms, valueOf } = engine({ now: () => past });
+    const template = valueOf<{ id: string; version: number }>(
+      "forms.template.fields.save",
+      {
+        code: "GÜN",
+        name: "Günlük",
+        kind: "field",
+        fields: [{ kind: "text", code: "not", label: "Not" }],
+      }
+    );
+    valueOf("forms.template.publish", template);
+    const id = valueOf<never>("forms.response.start", {
+      template: template.id,
+      owner: OTHER_ORDER,
+    });
+    expect(forms.responses.get(id)?.filledAt).toBe(past);
+  });
+
   test("refuses an input of the wrong shape by its fields", () => {
     const { call } = engine();
     const fieldsOf = (channel: string, input: unknown) => {
