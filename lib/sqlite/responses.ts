@@ -557,9 +557,12 @@ const createResponses = (x: Internals): ResponsesPart => {
     if (filter.completed !== undefined)
       where.push(`r.completed_at IS ${filter.completed ? "NOT NULL" : "NULL"}`);
     const limit = limitOf(filter.limit, LIMITS.listDefault, LIMITS.list);
+    const { offset = 0 } = filter;
+    if (!Number.isSafeInteger(offset) || offset < 0)
+      x.fail("INVALID", t.offsetInvalid, "offset");
     return x
       .all<ResponseListRow>(
-        `${RESPONSE_SELECT} WHERE ${where.join(" AND ")} ORDER BY ${LATEST_FILLED} LIMIT ${String(limit)}`,
+        `${RESPONSE_SELECT} WHERE ${where.join(" AND ")} ORDER BY ${LATEST_FILLED} LIMIT ${String(limit)} OFFSET ${String(offset)}`,
         ...params
       )
       .map(toRow);

@@ -6,6 +6,12 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-23
+
+### Added
+
+- `responses.list({ offset })`: a file with more responses than one read gives is read a page at a time.
+
 ## [1.7.0] - 2026-12-23
 
 ### Added

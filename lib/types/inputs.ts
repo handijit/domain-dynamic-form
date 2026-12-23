@@ -151,6 +151,8 @@ type ResponseListInput = {
   readonly completed?: boolean;
   /** Default 100, at most 1 000. */
   readonly limit?: number;
+  /** 1.8: rows left out from the start, to read past the limit a page at a time. Default 0. */
+  readonly offset?: number;
 };
 
 /** The question of `responses.history`. */

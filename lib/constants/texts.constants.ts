@@ -132,6 +132,7 @@ const DYNAMIC_FORM_TEXTS = {
     missingForm: "“{template}” formu doldurulmamış.",
     notCompletedForm: "“{template}” formu tamamlanmamış.",
     limitInvalid: "Liste sınırı 1 ile {max} arasında bir tam sayı olmalı.",
+    offsetInvalid: "Listenin başlangıcı 0 ya da büyük bir tam sayı olmalı.",
     prefillTemplate:
       "Yanıtlar yalnız aynı formun önceki bir yanıtından alınabilir.",
     prefillTarget:

@@ -535,6 +535,17 @@ describe("responses.list", () => {
     expect(
       forms.responses.list({ templateId: revision.templateId, limit: 1 })
     ).toHaveLength(1);
+    // The rest is read a page at a time.
+    const all = forms.responses.list().map((row) => row.id);
+    expect(
+      forms.responses.list({ limit: 1, offset: 1 }).map((row) => row.id)
+    ).toEqual([all[1]]);
+    expect(forms.responses.list({ offset: all.length })).toEqual([]);
+    for (const offset of [-1, 0.5])
+      expect(refusal(() => forms.responses.list({ offset }))).toMatchObject({
+        code: "INVALID",
+        message: "Listenin başlangıcı 0 ya da büyük bir tam sayı olmalı.",
+      });
     expect(
       forms.responses.list({ completed: true }).map((row) => row.id)
     ).toEqual([a.id]);
