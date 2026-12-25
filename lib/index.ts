@@ -45,6 +45,7 @@ import printAnswers from "./modules/print-answers";
 import reviveDynamicFormError from "./modules/revive-dynamic-form-error";
 import sameValue from "./modules/same-value";
 import validateAnswers from "./modules/validate-answers";
+import withUnit from "./modules/with-unit";
 import type { DynamicFormEvent, DynamicFormEventType } from "./types/events";
 import type { ResponseId, RevisionId, TemplateId } from "./types/ids";
 import type {
@@ -136,6 +137,7 @@ export {
   sameValue,
   TEMPLATE_STATUSES,
   validateAnswers,
+  withUnit,
 };
 export type {
   Answer,

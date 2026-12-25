@@ -9,6 +9,7 @@ import type {
   TableRow,
 } from "../types/model";
 import formatNumber from "./format-number";
+import withUnit from "./with-unit";
 
 /** A table's rows in words: a text per column, empty for an empty cell. */
 const rowTexts = (
@@ -45,10 +46,8 @@ function answerText(
         )
         .join(listSeparator);
     case "number":
-    case "measurement": {
-      const number = formatNumber(value as number);
-      return field.unit === "" ? number : `${number} ${field.unit}`;
-    }
+    case "measurement":
+      return withUnit(formatNumber(value as number), field.unit);
     case "scale":
       return String(value);
     case "text":

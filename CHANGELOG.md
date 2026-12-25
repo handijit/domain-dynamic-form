@@ -6,6 +6,17 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-26
+
+### Added
+
+- `withUnit(number, unit)`: a number in words with its unit, for a screen or a printout that writes one itself.
+
+### Fixed
+
+- A per cent is written as Turkish writes it, "%9,4", a band "%8,5 – %10,5" and a change "+%1,2", by `answerText`,
+  `normalText`, the answers' printout and the comparison. They wrote "9,4 %".
+
 ## [1.8.0] - 2026-12-23
 
 ### Added

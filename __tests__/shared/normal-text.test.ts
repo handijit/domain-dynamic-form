@@ -32,6 +32,10 @@ test("says a field's normal in words", () => {
     "",
   ]);
   expect(band({ lower: q(8.5) })).toBe("≥ 8,5 ppm");
+  expect(band({ lower: q(8.5), upper: q(10.5), unit: "%" })).toBe(
+    "%8,5 – %10,5"
+  );
+  expect(band({ lower: q(90), unit: "%" })).toBe("≥ %90");
   expect(band({ upper: q(100) })).toBe("≤ 100 ppm");
   expect(
     normalText({

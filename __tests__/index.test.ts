@@ -41,6 +41,7 @@ const PURE_EXPORTS = [
   "reviveDynamicFormError",
   "sameValue",
   "validateAnswers",
+  "withUnit",
 ] as const;
 
 const SQLITE_EXPORTS = [

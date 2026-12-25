@@ -2,6 +2,7 @@ import {
   answerText,
   fillText,
   formatNumber,
+  withUnit,
 } from "@handijitcom/domain-dynamic-form";
 import type {
   AnswerValue,
@@ -91,8 +92,10 @@ const rowChanges = (
 const deltaWords = (field: Field, { delta }: FieldComparison): string => {
   if (delta === null || delta === 0) return "";
   const number = field.kind === "scale" ? String(delta) : formatNumber(delta);
-  const unit = "unit" in field && field.unit !== "" ? ` ${field.unit}` : "";
-  return `${delta > 0 ? "+" : ""}${number}${unit}`;
+  return withUnit(
+    `${delta > 0 ? "+" : ""}${number}`,
+    "unit" in field ? field.unit : ""
+  );
 };
 
 export { deltaWords, rowChange, rowChanges, rowWords, tableBefore, wordsOf };
